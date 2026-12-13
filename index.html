@@ -1,0 +1,2292 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>meteorite ET</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<style>
+#mycursor{image-rendering:pixelated}
+* { cursor: none !important; }
+#mycursor {
+  position: fixed; left: 0; top: 0; width: 29px; height: auto;
+  pointer-events: none; z-index: 99999;
+  transform: translate(-100px, -100px);
+  will-change: transform;
+}
+  html,body{margin:0;height:100%;overflow:hidden;
+  image-rendering:pixelated;
+  font-family:system-ui,-apple-system,sans-serif}
+  canvas{display:block;position:fixed;inset:0;width:100%;height:100%;z-index:1;image-rendering:pixelated}  /* 픽셀 느낌 */
+  #loading{position:fixed;inset:0;display:grid;place-items:center;background:#2a3cff;color:#fff;
+           font-size:18px;text-align:center;line-height:1.7;transition:opacity .6s;z-index:10;padding:24px}
+
+  /* 타이틀 화면 */
+  #title-ui{position:fixed;inset:0;z-index:2;pointer-events:none}
+  :root{
+    /* PRESS START 크기·위치 */
+    --start-w: 17vw;  --start-x: 50%;  --start-y: 56%;   /* 가로 폭 / x / y */
+  }
+  #start-btn{position:absolute;left:var(--start-x);top:var(--start-y);width:var(--start-w);
+    transform:translate(-50%,-50%);background:none;border:0;padding:0;
+    pointer-events:none;
+    animation:float 3.2s ease-in-out infinite;transition:opacity .3s}
+  #start-btn .hit{position:absolute;inset:0;pointer-events:auto}
+  #start-btn svg.sb{display:block;width:100%;height:auto;overflow:visible;pointer-events:none;transition:transform .2s,filter .2s}
+  #start-btn:not(:disabled) .hit:hover ~ svg.sb{transform:scale(1.08)}
+  #start-btn:not(:disabled) .hit:active ~ svg.sb{transform:scale(.95)}
+  #start-btn .sbi{transform-box:fill-box;transform-origin:50% 50%;animation:sbp 1.3s ease-in-out infinite}
+  @keyframes sbp{50%{transform:scale(1.06)}}
+  @keyframes sbt{50%{transform:translateX(-14px)}}
+  #start-btn .sbt{animation:sbt .65s ease-in-out infinite}
+  #start-btn:disabled{opacity:.45;animation:none}
+  #start-btn:disabled .hit{cursor:default}
+  @keyframes float{0%,100%{transform:translate(-50%,-50%)}50%{transform:translate(-50%,calc(-50% - 1.2vh))}}
+  #fade{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .5s;z-index:8}
+
+
+  /* 운석 정보 카드 */
+  #mcard{position:fixed;z-index:6;box-sizing:border-box;padding:18px 20px 20px;border-radius:22px;display:none;pointer-events:none;
+    background:color-mix(in srgb,var(--cbg,#fff) calc(var(--ca,.42) * 100%),transparent);backdrop-filter:blur(var(--cb,8px));-webkit-backdrop-filter:blur(var(--cb,8px));box-shadow:0 0 26px 4px color-mix(in srgb,var(--uc,#2a1f9a) 13%,transparent);line-height:1.25;letter-spacing:.01em;
+    opacity:0;transform:translateX(-34px) scale(.94);transform-origin:0 30%;transition:opacity .28s ease,transform .45s cubic-bezier(.2,1.25,.4,1)}
+  #mcard.on{opacity:1;transform:none;pointer-events:auto}
+  #mcard .mc-i{opacity:0;transform:translateY(10px);transition:opacity .3s ease,transform .4s cubic-bezier(.2,1.2,.4,1)}
+  #mcard.on .mc-i{opacity:1;transform:none;transition-delay:calc(.08s * var(--n,0) + .12s)}
+  #mcard .mc-pv{display:block;width:100%;border-radius:10px;background:color-mix(in srgb,var(--uc,#2a1f9a) 7%,transparent);image-rendering:pixelated}
+  #mcard .mc-ul{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
+  #mcard .mc-row{display:grid;grid-template-columns:92px 1fr;column-gap:12px;align-items:baseline}
+  #mcard .mc-row span:first-child{opacity:.55}
+  #mcard .mc-btn{display:inline-block;margin-top:2px;cursor:none;transition:opacity .15s}
+  #mcard .mc-btn:hover{opacity:.55}
+  #mcard .mc-pk{display:inline-block;margin-right:18px}#mcard .mc-e{display:none}
+  /* 시작 화면 장식 */
+  #title-deco{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+  #title-deco .cf{position:absolute;border-radius:50%;animation:cffl ease-in-out infinite}
+  @keyframes cffl{0%,100%{transform:translateY(0)}50%{transform:translateY(-1.6vh)}}
+  /* 시작 화면 제목 */
+  #title-text{position:absolute;left:50%;transform:translate(-50%,-50%);white-space:nowrap;font-weight:700;letter-spacing:-.045em;line-height:.95;pointer-events:none}
+  /* 아케이드 로고 제목 */
+  #title-text.ar{line-height:0;letter-spacing:0;font-weight:700}
+  #title-text.ar svg{display:block;overflow:visible}
+  #title-text .al{transform-box:fill-box;transform-origin:50% 85%;animation:apop .75s cubic-bezier(.2,1.6,.4,1) both,abob 3.4s ease-in-out infinite;animation-delay:calc(var(--i) * .07s),calc(var(--i) * -.35s)}
+  #title-text .ab{transform-box:fill-box;transform-origin:50% 50%;animation:apop .8s cubic-bezier(.2,1.6,.4,1) .9s both,apulse 1.1s ease-in-out 1.7s infinite}
+  @keyframes apop{from{opacity:0;transform:translateY(-70px) scale(.35) rotate(-14deg)}to{opacity:1;transform:none}}
+  @keyframes abob{50%{translate:0 -7px}}
+  .bsp{transform-box:fill-box;transform-origin:50% 50%;animation:bspin 12s linear infinite}
+  @keyframes bspin{to{transform:rotate(360deg)}}
+  @keyframes apulse{50%{transform:scale(var(--ps,1.14)) rotate(var(--pr,6deg))}}
+  #title-text .brk{transform-box:fill-box;transform-origin:50% 50%;animation:brk .8s ease-in-out infinite alternate}
+  @keyframes brk{from{transform:rotate(calc(var(--rk,18deg) * -1)) scale(.92)}to{transform:rotate(var(--rk,18deg)) scale(1.14)}}
+  #mline{position:fixed;inset:0;width:100%;height:100%;z-index:6;pointer-events:none;overflow:visible}
+  #mline path{fill:none;stroke-width:1.6;stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset .5s ease .25s,opacity .2s}
+  #mline.on path{stroke-dashoffset:0}
+  #mline circle{opacity:0;transition:opacity .25s ease .6s}
+  #mline.on circle{opacity:1}
+</style>
+</head>
+<body>
+  <img id="mycursor" src="./cursor.png" alt="" draggable="false">
+<div id="loading">Landing on Earth…</div>
+<div id="title-ui">
+  <button id="start-btn" disabled tabindex="-1" aria-label="Press start">
+    <span class="hit"></span>
+  </button>
+</div>
+<div id="fade"></div>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+
+// 설정
+const CONFIG = {
+  modelUrl: './action.glb',
+  clips: { idle: 'breath', walk: 'walk', run: 'run.002' },  // GLB 안의 액션 이름
+  height: 4.0,  // 캐릭터를 이 높이로 자동 스케일
+  walkSpeed: 2.4,  // 모션에서 이동 속도를 못 읽을 때만 쓰는 기본값 (보통은 모션에서 자동 계산)
+  runSpeed: 5.5,
+  walkBoost: 1.5,  // 걷기 속도 배율 (1.0 = 모션 원래 속도)
+  runBoost: 2.5,  // 달리기 속도 배율
+  facingOffset: 0,  // 캐릭터가 엉뚱한 방향을 보고 걸으면 Math.PI, ±Math.PI/2 로 조정
+  rootBone: 'hip.002',  // 앞으로 이동하는 값이 들어 있는 본 이름
+  rootAxis: 2,  // 앞으로 가는 축 (0=X, 1=Y, 2=Z)
+  earthUrl: './earth.glb',
+  starUrl: './star0.glb',  // 운석 표시 모델
+  meteoriteUrl: './meteorites.json',  // 운석 위치 데이터
+  starScale: 1.0,  // 별 전체 크기 배율
+  meteorTypes: {  // 운석 종류별 모델
+    stone:     { url: './Stone.glb',      scale: 1.0 },  // 돌 (보통 운석, 대부분)
+    iron:      { url: './iron.glb',       scale: 1.0 },  // 철
+    stonyiron: { url: './stony-iron.glb', scale: 1.0 },  // 석철
+    special:   { url: '',                 scale: 1.0 },  // 특별 (무구립 + 달·화성)
+  },  // scale: 이 종류만 더 크게/작게
+  starFarBoost: 2.5,  // 지구를 멀리서 볼 때 별을 키우는 배율 (1 = 안 키움)
+  timelineSec: 70,  // 연도순으로 운석이 전부 떨어지는 데 걸리는 시간(초)
+  starMinSize: 0.15, starMaxSize: 2.0,  // 별 크기 범위: 질량(g)의 로그에 비례
+  keepOldBefore: 1900,  // 이 연도 이전 운석은 겹쳐도 합치지 않고 전부 따로 표시 (0 이면 끔)
+  starSpacing: 0,  // 별 사이 최소 간격 배율
+  fallSec: 1.8, fallHeight: 18,  // 별이 떨어지는 시간 / 떨어지기 시작하는 높이
+  countriesUrl: './countries.json',  // 국가 경계 (캐릭터가 있는 나라 표시용)
+  earthRadius: 25,  // 지구 반지름
+  spawn: { lat: 37.5, lon: 127 },  // 시작 위치 (대략 서울)
+  camDist: 7, camMin: 3, camMax: 80,  // 카메라 거리
+  mouseSens: 0.0025,
+  earthColors: { ocean: 0X2B00F7, land: 0X00F5BA, ice: 0XE4F8FF },  // 지구 색 (바다 / 육지 / 얼음)
+  hud: { top: 32,  // 맨 위 YEAR·COUNTRY·FALLEN 글씨의 위쪽 여백(px)
+         width: 760,  // 글씨 줄 전체 가로 폭(px)
+         cols: [1, 2.2, 1],  // 세 칸의 폭 비율
+         country: false },  // false 면 맨 위 나라 이름 칸 없앰
+  uiFont: { family: 'Helvetica', weights: '400;500;700', file: './Helvetica.ttf', fileBold: './Helvetica-Bold.ttf', scale: 1 },  // 글씨체
+  tail: { on: true, length: 1, width: 1,  // 꼬리
+          label: { on: true,  // 꼬리에 운석 종류 글씨
+                   size: 1,  // 글씨 크기 배율
+                   color: '#2C2C2C',  // 꼬리 글씨 색
+                   file: './Helvetica-Light.ttf',  // 꼬리 글씨 전용 폰트 파일
+                   range: 70,  // 카메라에서 이 거리 안에 있는 운석만 글씨 보임
+                   texts: { stone: 'Stone', iron: 'Iron', stonyiron: 'Stony-iron', special: 'Achondrite' } },  // 종류별 글씨
+          linger: 1.2,  // 'wars' 꼬리가 땅에 닿은 뒤에도 남아서 하나씩 퐁퐁 사라지는 시간(초)
+          size: 1,  // 'wars' 도형 크기 배율
+          ring: '#CFCDE0',  // 모든 도형 둘레 링(테두리) 색: 회색빛 라벤더
+          kinds: {  // 'wars' 꼬리 색 (운석 종류별)
+            stone:     { n: 6, dots: 9,  size: 1.0, colors: ['#43F1FC', '#A0EAEE'] },  // 돌: 하늘색
+            iron:      { n: 6, dots: 9,  size: 1.0, colors: ['#FC43BF', '#EEA0C2'] },  // 철: 빨강·분홍
+            stonyiron: { n: 6, dots: 9,  size: 1.0, colors: ['#6543FC', '#A4A0EE'] },  // 석철: 보라
+            special:   { n: 6, dots: 12, size: 1.0, colors: ['#E1FC43', '#BFEEA0'] } },  // 특별: 연두·노랑
+          },
+  yearBg: { on: true,  // 연도 숫자 배경
+            bg: '#FFFFFF',  // 배경색
+            color: '#EDF3FF',  // 배경 숫자 색 (배경보다 살짝 밝은 파랑)
+            font: 'Helvetica', weight: 500,  // 숫자 글씨체: 구글 폰트 이름 그대로
+            fontFile: null,
+            rows: 13, perRow: 12,  // 줄 개수 / 한 줄(한 바퀴)에 들어가는 숫자 개수
+            fill: 0.75,  // 숫자 크기
+            uiColor: '#1B1B1B',  // 위쪽 글씨(연도·정보 카드) 색
+            speed: 0.012 },  // 흐르는 속도
+  doubleClickMs: 350,  // 이 시간(밀리초) 안에 두 번 누르면 더블클릭
+  sound: { on: true,  // 소리 전체 켜기/끄기 (게임 중 M 키로도 음소거)
+           volume: { master: 0.8, bgm: 0.2, sfx: 1.0 },  // 전체 / 배경음 / 효과음 크기 (0~1)
+           // 소리 파일 경로
+           files: { bgm: 'et.mp3',  // 배경음 (반복 재생되는 긴 파일)
+                    start: null,  // 스타트 버튼 누를 때
+                    step: null,  // 걸을 때 발소리 (짧게, 한 걸음)
+                    run: null,  // 뛸 때 발소리 (짧게, 한 걸음)
+                    pick: null,  // 운석 집을 때
+                    put: null },  // 운석 내려놓을 때
+           cd: { url: './cd.glb',  // 소리 켜기/끄기 CD 버튼 모델
+                 size: 90,  // CD 크기(px)
+                 right: 30, bottom: 16,  // 오른쪽 / 아래 여백(px)
+                 spin: 2.2,  // 소리 켜졌을 때 도는 속도 (0 이면 안 돔)
+                 tilt: 0.55 },  // 기울기 (0 = 정면, 클수록 눕혀서 보임)
+           stepSec: { walk: 0.36, run: 0.24 },  // 발소리 간격(초): 작을수록 빨리 걷는 소리
+           hearRange: 50,  // 운석 떨어지는 소리가 들리는 거리
+           maxPerFrame: 3 },  // 한 순간에 동시에 울리는 낙하 소리 개수 제한
+  voice: { on: true,
+                          // 캐릭터 목소리
+           files: { start: './voice_start.mp3' },  // 기계음 목소리 파일
+           volume: 1,  // 목소리 크기 (0~1)
+           pitch: 1.0, rate: 1.0,  // 목소리 높이 0~2 / 속도
+           voiceName: null,  // 특정 목소리 이름
+           bubbleX: 0.36, bubbleBottom: 0.50,  // 타이틀 말풍선 위치: 화면 가로 비율 / 아래에서 올라온 비율
+           bubbleStyle: { border: '#D6D6D6',  // 말풍선 테두리(검정 선) 색
+                          borderW: 1.5,  // 테두리 두께(px)
+                          bg: '#ffffff',  // 말풍선 안쪽 색
+                          bgAlpha: 0.55,  // 말풍선 안쪽 투명도
+                          text: '#6B6B6B',  // 글씨 색
+                          size: 12,  // 글씨 크기(px)
+                          padX: 26, padY: 20 },  // 글씨와 테두리 사이 여백(px): 가로 / 세로
+           bubbleImage: { url: './bubble.png',  // 말풍선을 내가 그린 그림으로 쓰기
+                          tailFrac: 0.31,  // 그림 맨 아래에서 꼬리가 차지하는 높이 비율 (타원 몸통은 위쪽 69%)
+                          tint: true },  // true: 그림의 선 색을 위 bubbleStyle.border 색으로 바꿔
+           lines: { start: "Yeaheeeee!!" } },  // 스타트 버튼 누를 때 캐릭터 대사
+  ending: { on: true,  // 엔딩 (주머니에 넣고 → UFO 납치)
+            needOne: 'PICK ONE UP FIRST!',  // 주머니가 비었을 때 안내
+            allFallen: 'ALL FALLEN! TIME TO STEAL!',  // 훔치기 버튼 글씨
+            shock: '!?!?', whoosh: 'ZOOOM!',  // UFO 가 나타날 때 / 날아갈 때 효과 글씨
+            title: 'MISSION COMPLETE!', label: 'METEORITES STOLEN', again: 'PLAY AGAIN', collection: 'MY COLLECTION',  // 마지막 결산 화면 글씨
+            red: '#F23C25',  // 스티커 글씨 테두리 빨강
+            bagUrl: './money.glb',  // 주머니 모델
+            burst1: '#FF1600', burst2: '#F2358F', burstStroke: '#292929',  // 결산 숫자 뒤 별: 바깥 빨강 / 가운데 핑크 / 테두리
+            titleFill: ['#FFD43B', '#FFB52A', '#F57F17'], titleEdge: '#5AE4FF',  // 결산 제목 글씨: 위→아래 색 / 바깥 하늘색 테두리
+            btnCollection: '#8C8C8C', btnAgain: '#FF1600', btnAgainIdle: '#FF9A90',  // 결산 버튼 글씨 색
+            speedLines: '#FF0000',  // 날아갈 때 집중선 색
+            maxOrbit: 14,  // 캐릭터 둘레를 도는 운석 최대 개수
+            timing: { arrive: 2.4, beam: 3.6, shrink: 1.0, leave: 2.4, fade: 0.9 },  // 장면별 길이(초)
+    turn: { ms: 1100, lift: .22, peel: .09, settle: 380 },  // 도감 책장 넘기는 설정
+    ufo: { url: './UFO.glb', width: 9, glassAlpha: .3, beamColors: ['#FF8FC3', '#8FCBFF', '#C9F58C', '#FFEB8F'], size: 1, friendSkin: '#FF4A4D', friendH: 3.4, friendTop: 2.9 } },  // UFO 모델, 크기, 광선 색, 안에 탄 외계인
+  card: { left: 36, top: 190, width: 430,  // 정보 카드 위치 / 가로 폭
+          bg: '#ffffff',  // 카드 배경색
+          opacity: 0.4,  // 카드 배경 불투명도
+          blur: 5,  // 카드 뒤 흐림 정도
+          previewH: 130,  // 카드 위쪽 운석 3D 미리보기 높이(px)
+          ring: { on: true, size: 1, count: 3, speed: 1, color: null },  // 운석을 들었을 때 밑에 번지는 링
+          line: true },  // 카드에서 들고 있는 운석까지 이어지는 선 (false 면 끔)
+  extraLand: true,  // 지구 모델에 빠진 섬을 땅 색 조각으로 얹음
+  countryLabels: { on: true,  // 지구 위에 나라 이름을 글씨로 씀
+                   color: '#2C2C2C',  // 글씨 색
+                   flat: false,  // false: 글씨를 땅 위에 세워서 항상 화면을 보게 함
+                   curve: true,  // true: 글씨가 지구 표면 굴곡을 따라 휘어서 딱 붙음
+                   size: 1,  // 글씨 크기 배율
+                   minW: 2.4, maxW: 5.5,  // 글씨 가로 길이 최소/최대
+                   minSize: 1.1,  // 아주 작은 나라 글씨의 최소 높이 (지구 단위)
+                   lift: 1.1,  // 땅에서 글씨 가운데까지 떠 있는 높이
+                   hideSmallFar: true },  // true: 지구를 멀리서 볼 땐 작은 나라 이름은 숨김
+  geoWarp: true,  // 지구 모델의 대륙 위치를 실제 지도에 맞춰 보정 (운석·시작 위치·나라 이름)
+  pixel: 1.0,  // 픽셀 효과 굵기
+  titleScene: { on: true,  // 시작 화면 배경 (연도 숫자 + 자전하는 지구)
+                spin: 0.25,  // 지구가 도는 속도
+                meteors: 'fall', fallEvery: 120,  // 'fall' = 시작 화면에서 별똥별이 가끔 꼬리를 끌며 떨어짐
+                landed: 0.45,  // 'landed' 일 때 전체 운석 중 박혀 있는 비율
+                bgTilt: 70,  // 숫자 배경 기울기(도)
+                earthScreenH: 1.6, earthY: 1.5,  // 지구 크기 / 지구 중심 세로 위치
+                walk: { on: true, height: 0.33, angle: -16, face: 55 },  // 캐릭터가 지구 맨 위를 걸어가는 시작 화면 (지구가 발밑에서 굴러)
+                deco: { on: true, confetti: 16 } },  // 시작 화면 장식: 떠다니는 알록달록 도형 개수 (0 이면 끔)
+  titleText: { on: true,  // 시작 화면 제목을 크고 굵은 Helvetica 글씨로
+               text: 'Meteorite ET',
+               size: 10.2,  // 글씨 크기
+               y: 26,  // 제목 세로 위치 (화면 위에서 %)
+               color: '#1B1B1B',  // 글씨 색 (null 이면 uiColor)
+               arcade: { on: true,  // 제목을 "아케이드 게임 로고"처럼
+                         lines: ['METEORITE', 'ET'],  // 줄별 글씨
+                         width: 60,  // 로고 가로 폭
+                         fill: ['#FFD400', '#FFF8C4', '#FF9E00', '#FF4800'],  // 글씨 그라데이션 색
+                         ink: '#0A0A14', edge: '#00F5FF',  // ink = 검정 테두리 색 / edge = 맨 바깥 청록 테두리 색
+                         burst: '#FF0004',  // 별 모양 폭탄 색
+                         burstStroke: 4.5,  // 별 스티커 검정 테두리 두께 (작을수록 얇게)
+                         bursts: [  // 폭탄 스티커들 (폭탄 하나에 운석 하나)
+                           { rock: 1, size: 0.82, rot: 0,  at: 'L', dx: 10,  dy: 6,  spin: 16,  spin2: -7, color: '#FF0004', core: '#E9FF79', line: '#404040', coreLine: '#FF8800' },  // rock 운석 종류 0~3
+                           { rock: 0, size: 1.3,  rot: 12, at: 'R', dx: 84,  dy: 14, spin: -11, spin2: 5,  color: '#00F9B6', core: '#FFFFFF', line: '#404040', coreLine: '#FF00DD' } ],
+                         burstDesign: { spikes: 13,  // 폭탄 모양: 뾰족이 개수
+                                        outer: 104, dip: 62,  // 바깥 뾰족 끝 반지름
+                                        coreOuter: 78, coreDip: 50,  // 안쪽 노란 별의 반지름 (끝 / 움푹)
+                                        coreColor: '#E0FE00',  // 안쪽 별 색
+                                        coreStroke: 4.5,  // 안쪽 별 검정 테두리 두께
+                                        twist1: 0, twist2: .12,  // 바깥/안쪽 별을 서로 엇갈리게 돌리는 정도(라디안)
+                                        rock: 88,  // 폭탄 안 운석 그림 크기
+                                        rockSwing: 18,  // 운석이 좌우로 흔들리는 각도 (클수록 세게)
+                                        pulse: 1.14,  // 폭탄이 쿵쿵 커졌다 작아지는 배율
+                                        pulseTurn: 6 },  // 폭탄이 쿵 할 때 살짝 돌아가는 각도
+                         start: { on: true, text: 'PRESS START', fill: ['#FFFFFF', '#FF9EE6', '#FF14A8'], ink: false, style: 'sticker', red: '#F23C25' },  // PRESS START 버튼을 코드로 그림
+                         smallColor: '#ACACAC',  // 작은 글씨 색
+                         small: 'Meteorite Landings\n860 — 2013' },  // 오른쪽 위 작은 회색 글씨 ('' 면 없음)
+             },
+
+};
+
+// 픽셀 효과일 때 글씨는 도트 폰트(Press Start 2P)로
+const UIC = CONFIG.yearBg?.on ? CONFIG.yearBg.uiColor : '#fff';  // 글씨 색
+const UIFONT = CONFIG.uiFont?.family ? `'${CONFIG.uiFont.family}',system-ui,sans-serif` : 'system-ui,-apple-system,sans-serif', PF = CONFIG.uiFont?.family ? CONFIG.uiFont.scale : 1;
+if (CONFIG.uiFont?.family) {  // 구글 폰트에서 해당 글씨체 불러오기
+  if (CONFIG.uiFont.file) {  // 내 폰트 파일
+    const st = document.createElement('style');
+    st.textContent = `@font-face{font-family:'${CONFIG.uiFont.family}';font-weight:100 600;src:url('${CONFIG.uiFont.file}');font-display:swap}` +  // 보통 글씨 (400~500)
+      (CONFIG.uiFont.fileBold ? `@font-face{font-family:'${CONFIG.uiFont.family}';font-weight:700 900;src:url('${CONFIG.uiFont.fileBold}');font-display:swap}` : '');  // 굵은 글씨 (700)
+    document.head.appendChild(st);
+  } else {
+    const l = document.createElement('link'); l.rel = 'stylesheet';
+    l.href = 'https://fonts.googleapis.com/css2?family=' + CONFIG.uiFont.family.replace(/ /g, '+') + (CONFIG.uiFont.weights ? ':wght@' + CONFIG.uiFont.weights : '') + '&display=swap';
+    document.head.appendChild(l);
+  }
+}
+// 쨍한 색: 넓은 색 영역(Display-P3) 화면에서는 같은 색 코드가 더 선명하게 함
+function p3ify(root) {
+  if (CONFIG.vividP3 === false || !window.CSS?.supports?.('color', 'color(display-p3 1 0 0)')) return;
+  const cv = c => { const m = /^#([0-9a-f]{6})$/i.exec(c); if (!m) return null; const n = parseInt(m[1], 16); return `color(display-p3 ${((n >> 16) & 255) / 255} ${((n >> 8) & 255) / 255} ${(n & 255) / 255})`; };
+  root.querySelectorAll('*').forEach(e => { for (const a of ['fill', 'stroke', 'stop-color']) { const v = cv(e.getAttribute(a) || ''); if (v) e.style.setProperty(a, v); } });
+}
+// 픽셀 효과: 텍스처 보간을 꺼서 네모 픽셀 그대로 보이게 함
+function pixelTex(t) { if (!t || !CONFIG.pixel) return; t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; t.needsUpdate = true; }
+
+// 소리 (파일 없으면 코드로 만든 소리 씀, 첫 클릭 이후부터 재생됨)
+const SND = CONFIG.sound;
+const AU = { ctx: null, master: null, bgmGain: null, sfxGain: null, buf: {}, noise: null, voices: 0, muted: false, bgm: null, bgmOn: false };
+function auInit() {
+  if (!SND?.on || AU.ctx) return;
+  try {
+    const C = AU.ctx = new (window.AudioContext || window.webkitAudioContext)();
+    AU.master = C.createGain(); AU.master.gain.value = SND.volume.master; AU.master.connect(C.destination);
+    AU.bgmGain = C.createGain(); AU.bgmGain.gain.value = SND.volume.bgm; AU.bgmGain.connect(AU.master);
+    AU.sfxGain = C.createGain(); AU.sfxGain.gain.value = SND.volume.sfx; AU.sfxGain.connect(AU.master);
+    AU.noise = C.createBuffer(1, C.sampleRate, C.sampleRate); const d = AU.noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    const load = (key, url) => url && fetch(url).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+      .then(a => C.decodeAudioData(a)).then(b => { AU.buf[key] = b; }).catch(e => console.warn(url + ' 소리 파일을 못 불러와서 임시 소리를 써요', e));
+    const F = SND.files; for (const k of ['start', 'step', 'run', 'pick', 'put']) load(k, F[k]);
+    const V = CONFIG.voice?.on && CONFIG.voice.files; if (V) for (const k of ['start']) load('v_' + k, V[k]);  // 캐릭터 목소리 파일
+  } catch (e) { console.warn('소리를 켜지 못했어요:', e); AU.ctx = null; }
+}
+function auResume() { if (AU.ctx && AU.ctx.state === 'suspended') AU.ctx.resume(); }
+for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, auResume, { passive: true });
+function auPlay(keys, gain = 1, rate = 1) {  // 파일 소리 재생 (keys 중 먼저 불러온 것)
+  const C = AU.ctx; if (!C || AU.voices > 14) return true;
+  const key = [].concat(keys).find(k => AU.buf[k]); if (!key) return false;
+  const s = C.createBufferSource(), g = C.createGain(); s.buffer = AU.buf[key]; s.playbackRate.value = rate; g.gain.value = gain;
+  s.connect(g); g.connect(AU.sfxGain); AU.voices++; s.onended = () => AU.voices--; s.start(); return true;
+}
+function auTone(f0, f1, dur, type, gain, when = 0) {  // 임시 소리: 음높이가 f0
+  const C = AU.ctx; if (!C || AU.voices > 14) return;
+  const t = C.currentTime + when, o = C.createOscillator(), g = C.createGain();
+  o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(0.0002, gain), t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g); g.connect(AU.sfxGain); AU.voices++; o.onended = () => AU.voices--; o.start(t); o.stop(t + dur + 0.02);
+}
+function auNoise(dur, gain, type, freq, q = 1) {  // 임시 소리: 필터 거친 노이즈 (발소리·쿵 소리)
+  const C = AU.ctx; if (!C || AU.voices > 14) return;
+  const t = C.currentTime, s = C.createBufferSource(), f = C.createBiquadFilter(), g = C.createGain();
+  s.buffer = AU.noise; f.type = type; f.frequency.value = freq; f.Q.value = q;
+  g.gain.setValueAtTime(Math.max(0.0002, gain), t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  s.connect(f); f.connect(g); g.connect(AU.sfxGain); AU.voices++; s.onended = () => AU.voices--; s.start(t); s.stop(t + dur + 0.02);
+}
+function auChap(gain, r, run) {  // 임시 발소리 "챱": 부드럽고 촉촉한 소리
+  const C = AU.ctx; if (!C || AU.voices > 14) return;
+  const t = C.currentTime, d = run ? 0.09 : 0.12, s = C.createBufferSource(), f = C.createBiquadFilter(), g = C.createGain();
+  s.buffer = AU.noise; f.type = 'lowpass'; f.Q.value = 1.2;  // 높은 소리를 깎아서 둥글게 함
+  f.frequency.setValueAtTime(500 * r, t); f.frequency.exponentialRampToValueAtTime(1500 * r, t + d * 0.5); f.frequency.exponentialRampToValueAtTime(700 * r, t + d);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(gain * 0.55, t + 0.018); g.gain.exponentialRampToValueAtTime(0.0001, t + d);  // 천천히 커졌다 사라지게 함 (부드러운 시작)
+  s.connect(f); f.connect(g); g.connect(AU.sfxGain); AU.voices++; s.onended = () => AU.voices--; s.start(t, Math.random() * 0.5); s.stop(t + d + 0.02);
+  auTone(300 * r, 620 * r, d * 0.8, 'sine', gain * 0.2);  // 말랑한 물방울 톤
+}
+const SOUND = {
+  start() { if (!auPlay('start')) [523, 659, 784, 1047].forEach((f, i) => auTone(f, f, 0.16, 'square', 0.1, i * 0.07)); },
+  step(run) { const r = 0.9 + Math.random() * 0.2; if (!auPlay(run ? 'run' : 'step', run ? 1 : 0.85, r)) auChap(run ? 0.5 : 0.4, r, run); },
+  pick() { if (!auPlay('pick')) { auTone(520, 780, 0.12, 'triangle', 0.2); auTone(780, 1170, 0.18, 'triangle', 0.18, 0.09); } },
+  put() { if (!auPlay('put')) auTone(780, 460, 0.16, 'triangle', 0.18); },
+  land(t, gain) {  // t: 0(가장 가벼움) ~ 1(가장 무거움)
+    const h = t * t;  // 무거운 쪽을 더 극적으로
+    const V = 6;  // 낙하음 전체 볼륨 배율 (더 키우려면 4, 5 …)
+    const f = 700 * (1 - t) + 50 * t;  // 몸통 음높이: 가벼움 700Hz
+    auTone(f * 1.6, f * 0.45, 0.1 + 0.5 * t, t > 0.5 ? 'sine' : 'triangle', V * gain * (0.18 + 1.2 * h));  // 쿵 (음이 뚝 떨어지는 소리)
+    auNoise(0.04 + 0.22 * t, V * gain * (0.12 + 0.8 * t), 'lowpass', 2800 * (1 - t) + 260 * t, 0.5);  // 둔탁한 충격
+    if (t > 0.4) auNoise(0.35 + 2.0 * h, V * gain * 2.5 * h, 'lowpass', 120 + 60 * (1 - t), 0.7);  // 땅이 울리는 낮은 웅웅 (무거운 운석만)
+  }
+};
+function bgmStart() {  // 배경음 시작
+  if (!AU.ctx || AU.bgmOn) return; AU.bgmOn = true;
+  const drone = () => {
+    const C = AU.ctx, f = C.createBiquadFilter(), lfo = C.createOscillator(), lg = C.createGain(); f.type = 'lowpass'; f.frequency.value = 900; f.connect(AU.bgmGain);
+    lfo.frequency.value = 0.08; lg.gain.value = 500; lfo.connect(lg); lg.connect(f.frequency); lfo.start();
+    [110, 164.8, 220, 329.6, 440].forEach((hz, i) => { const o = C.createOscillator(), g = C.createGain(); o.type = i % 2 ? 'triangle' : 'sine'; o.frequency.value = hz; o.detune.value = (i - 2) * 4; g.gain.value = 0.09 / (1 + i * 0.4); o.connect(g); g.connect(f); o.start(); });
+  };
+  const url = SND.files.bgm;
+  if (!url) return drone();
+  const el = AU.bgm = new Audio(url); el.loop = true; el.volume = Math.min(1, SND.volume.master * SND.volume.bgm * 1.6); el.muted = AU.muted;
+  el.addEventListener('error', () => { console.warn(url + ' 배경음을 못 불러와서 임시 화음을 써요'); AU.bgm = null; drone(); }, { once: true });
+  el.play().catch(() => { AU.bgmOn = false; AU.bgm = null; });  // 브라우저가 막으면(첫 클릭 전) 다음 클릭·키 입력 때 다시 시도
+}
+function toggleMute() {  // 소리 끄기/켜기 (CD 클릭, M 키)
+  if (!AU.ctx) return;
+  AU.muted = !AU.muted; AU.master.gain.value = AU.muted ? 0 : SND.volume.master; if (AU.bgm) AU.bgm.muted = AU.muted;
+  if (AU.muted) window.speechSynthesis?.cancel();  // 말하는 중이었으면 멈춤
+  cdUpdate();
+}
+addEventListener('keydown', e => { if (e.code === 'KeyM' && !e.repeat) toggleMute(); });
+for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, () => bgmStart(), { capture: true, passive: true });  // 타이틀 화면에서도 첫 클릭·키 입력 때 배경음 시작
+auInit();
+
+// 캐릭터 목소리 + 말풍선 (첫 클릭 전에는 글자만 보임)
+const VOICE = { u: null, hideT: 0 };
+const vBub = document.createElement('div');
+// 말풍선: 만화 말풍선 스타일
+const BS = CONFIG.voice.bubbleStyle;
+vBub.style.cssText = `position:fixed;z-index:3;display:none;max-width:min(240px,80vw);box-sizing:border-box;padding:${BS.padY}px ${BS.padX}px;font-family:${UIFONT};font-size:${BS.size}px;font-weight:700;font-style:italic;text-transform:uppercase;letter-spacing:.02em;line-height:1.25;text-align:center;color:${BS.text};pointer-events:none`;
+vBub.innerHTML = '<span style="display:block;position:relative;z-index:1"></span>' +  // 글씨
+  '<svg style="position:absolute;left:0;top:0;overflow:visible;z-index:0" width="10" height="10"><path/></svg>';  // 말풍선 모양(타원 + 꼬리)은 글씨 크기에 맞춰 JS 가 그림
+const TAIL = { a0: 148, a1: 160,  // 꼬리가 말풍선에 붙는 자리
+               dx: -42, dy: 34 };  // 꼬리 끝이 뿌리에서 얼마나 나가는지(px)
+function drawBubble(tail) {
+  const w = vBub.offsetWidth, h = vBub.offsetHeight, bw = BS.borderW, rx = w / 2 - bw / 2, ry = h / 2 - bw / 2, cx = w / 2, cy = h / 2;
+  const pt = d => { const a = d * Math.PI / 180; return [cx + rx * Math.cos(a), cy + ry * Math.sin(a)]; };
+  const f = p => p[0].toFixed(1) + ' ' + p[1].toFixed(1);
+  let d;
+  if (tail) { const A = pt(TAIL.a0), B = pt(TAIL.a1), M = [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2], T = [M[0] + TAIL.dx, M[1] + TAIL.dy];  // 꼬리: 타원 왼쪽 아래에서 만화처럼 가늘고 뾰족하게 바깥(왼쪽 아래)으로 뻗음
+    const c1 = [A[0] + TAIL.dx * 0.1, A[1] + TAIL.dy * 0.75], c2 = [B[0] + TAIL.dx * 0.55, B[1] + TAIL.dy * 0.3];  // 두 선을 곡선으로: 끝이 살짝 휨
+    d = `M${f(B)} A${rx} ${ry} 0 1 1 ${f(A)} Q${f(c1)} ${f(T)} Q${f(c2)} ${f(B)} Z`; }
+  else d = `M${f(pt(0))} A${rx} ${ry} 0 1 1 ${f(pt(180))} A${rx} ${ry} 0 1 1 ${f(pt(0))} Z`;
+  const svg = vBub.lastChild, path = svg.firstChild;
+  svg.setAttribute('width', w); svg.setAttribute('height', h);
+  path.setAttribute('d', d); path.setAttribute('fill', BS.bg); path.setAttribute('fill-opacity', BS.bgAlpha ?? 1);
+  path.setAttribute('stroke', BS.border); path.setAttribute('stroke-width', bw); path.setAttribute('stroke-linejoin', 'round');
+}
+document.body.appendChild(vBub);
+function showBubble(text, mode) {
+  const C = CONFIG.voice; clearTimeout(VOICE.hideT);
+  vBub.firstChild.textContent = text;
+  Object.assign(vBub.style, { left: C.bubbleX * 100 + '%', bottom: C.bubbleBottom * 100 + '%', translate: (bubImg ? '-8%' : '-26%') + ' 0', zIndex: 3 });
+  vBub.style.display = 'block'; layoutBubble(mode === 'title');
+  vBub.animate([{ transform: 'scale(.8)', opacity: 0 }, { transform: 'scale(1)', opacity: 1 }], { duration: 180, easing: 'ease-out' });
+}
+const hideBubble = () => { vBub.style.display = 'none'; };
+// 말풍선 그림(PNG)
+let bubImg = null;
+{ const BI = CONFIG.voice.bubbleImage;
+  if (BI?.url) { const im = new Image();
+    im.onload = () => {
+      try {
+        const w = im.naturalWidth, h = im.naturalHeight, cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+        const g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0);
+        const id = g.getImageData(0, 0, w, h), d = id.data, out = new Uint8Array(w * h), st = [];
+        const col = new THREE.Color(BS.bg), br = Math.round(col.r * 255), bgc = Math.round(col.g * 255), bb = Math.round(col.b * 255), ln = new THREE.Color(BS.border);
+        const open = i => d[i * 4 + 3] < 30;
+        for (let x = 0; x < w; x++) for (const y of [0, h - 1]) { const i = y * w + x; if (open(i) && !out[i]) { out[i] = 1; st.push(i); } }
+        for (let y = 0; y < h; y++) for (const x of [0, w - 1]) { const i = y * w + x; if (open(i) && !out[i]) { out[i] = 1; st.push(i); } }
+        while (st.length) { const i = st.pop(), x = i % w, y = (i / w) | 0;
+          for (const [nx, ny] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]]) if (nx >= 0 && ny >= 0 && nx < w && ny < h) { const j = ny * w + nx; if (!out[j] && open(j)) { out[j] = 1; st.push(j); } } }
+        for (let i = 0; i < w * h; i++) {
+          if (d[i * 4 + 3] >= 30) { if (BI.tint) { d[i * 4] = Math.round(ln.r * 255); d[i * 4 + 1] = Math.round(ln.g * 255); d[i * 4 + 2] = Math.round(ln.b * 255); } }
+          else if (!out[i]) { d[i * 4] = br; d[i * 4 + 1] = bgc; d[i * 4 + 2] = bb; d[i * 4 + 3] = Math.round(255 * (BS.bgAlpha ?? 1)); }  // 안쪽 채우기
+        }
+        g.putImageData(id, 0, 0); bubImg = cv.toDataURL();
+      } catch (e) { bubImg = BI.url; }  // (file:// 로 열어서 픽셀을 못 읽으면 그림 그대로)
+      if (vBub.style.display !== 'none') layoutBubble(lastTail);
+    };
+    im.onerror = () => console.warn(BI.url + ' 말풍선 그림을 못 불러와서 기본 말풍선을 써요');
+    im.src = BI.url; } }
+let lastTail = true;
+function layoutBubble(tail) {
+  lastTail = tail; const BI = CONFIG.voice.bubbleImage, svg = vBub.lastChild;
+  if (bubImg && BI && tail) {  // 그림 말풍선: 글씨 높이에 맞춰 늘려서 배경으로 깖
+    svg.style.display = 'none'; vBub.style.height = ''; vBub.style.paddingBottom = '0';
+    const th = vBub.firstChild.offsetHeight;
+    vBub.style.height = (th + 2 * BS.padY) / (1 - BI.tailFrac) + 'px';
+    vBub.style.background = `url(${bubImg}) 0 0 / 100% 100% no-repeat`;
+  } else { svg.style.display = ''; vBub.style.background = ''; vBub.style.height = ''; vBub.style.paddingBottom = BS.padY + 'px'; drawBubble(tail); }
+}
+function voicePick() {  // 영어 목소리 고르기
+  const C = CONFIG.voice, vs = window.speechSynthesis?.getVoices() || [];
+  const named = C.voiceName && vs.find(v => v.name === C.voiceName); if (named) return named;
+  const en = vs.filter(v => /^en/i.test(v.lang)), us = v => /en[-_]US/i.test(v.lang);
+  const girl = v => /samantha|victoria|karen|moira|tessa|fiona|zira|aria|jenny|susan|hazel|female|woman/i.test(v.name);  // 어린 여자 느낌 목소리를 먼저
+  return en.find(v => v.localService && girl(v)) || en.find(girl) || en.find(v => v.localService && us(v)) || en.find(v => v.localService) || en.find(us) || en[0] || null;
+}
+function voiceStop() { try { VOICE.src?.stop(); } catch (e) {} VOICE.src = null; window.speechSynthesis?.cancel(); }
+function voiceFile(key, tries = 0) {  // 기계음 파일로 말하기
+  const url = CONFIG.voice.files?.[key]; if (!url || !AU.ctx) return false;
+  const buf = AU.buf['v_' + key];
+  if (!buf) { if (tries < 20) { setTimeout(() => { if (VOICE.want === key) voiceFile(key, tries + 1) || speakTTS(key); }, 150); return true; } return false; }
+  const C = AU.ctx, s = C.createBufferSource(), g = C.createGain(); s.buffer = buf; g.gain.value = CONFIG.voice.volume; s.connect(g); g.connect(AU.sfxGain);
+  s.start(); VOICE.src = s; return true;
+}
+function speakTTS(key) {  // 브라우저 내장 음성 (파일이 없을 때)
+  const C = CONFIG.voice, ss = window.speechSynthesis; if (!ss || !SND?.on || AU.muted) return;
+  const u = VOICE.u = new SpeechSynthesisUtterance(C.lines[key]);  // (변수에 붙잡아 둬야 말하는 도중에 사라지지 않음)
+  const v = voicePick(); if (v) u.voice = v;
+  u.lang = v?.lang || 'en-US'; u.pitch = C.pitch; u.rate = C.rate; u.volume = C.volume;
+  setTimeout(() => ss.speak(u), 60);
+}
+function say(key, mode) {  // 말풍선을 띄우고 목소리로 말하기
+  const C = CONFIG.voice; if (!C?.on || !C.lines[key]) return;
+  showBubble(C.lines[key], mode); VOICE.want = key; voiceStop();
+  if (!SND?.on || AU.muted) return;
+  if (!voiceFile(key)) speakTTS(key);
+}
+window.speechSynthesis?.getVoices();  // (목소리 목록을 미리 불러오기 시작)
+// CD 버튼
+const CD = { el: null, render: null, spin: 0, rot: 0 };
+function cdUpdate() { if (CD.el) { CD.el.style.opacity = AU.muted ? 0.4 : 1; CD.el.style.filter = AU.muted ? 'grayscale(1)' : 'none'; CD.el.title = AU.muted ? '소리 켜기' : '소리 끄기'; } }
+function cdSetup() {
+  const C = SND?.cd; if (!C || !AU.ctx) return;
+  const N = C.size, r = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  r.setPixelRatio(Math.min(2, devicePixelRatio || 1)); r.setSize(N, N, false); r.setClearColor(0x000000, 0); r.outputColorSpace = THREE.SRGBColorSpace;
+  const el = CD.el = r.domElement;
+  el.style.cssText = `position:fixed;inset:auto;${C.left != null ? 'left:' + C.left : 'right:' + (C.right ?? 28)}px;${C.bottom != null ? 'bottom:' + C.bottom : 'top:' + (C.top ?? 28)}px;width:${N}px;height:${N}px;z-index:7;display:none;pointer-events:auto;transition:opacity .2s,filter .2s`;
+  el.setAttribute('aria-label', '소리 켜기/끄기');
+  document.body.appendChild(el);
+  const sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 1, 0.01, 100), tilt = new THREE.Group(), spin = new THREE.Group();
+  tilt.add(spin); sc.add(tilt); tilt.rotation.x = -C.tilt; cam.position.set(0, 0, 5.2);
+  const place = obj => {  // 원판을 가운데로 옮기고 크기를 맞춰 (원판 면 = 모델의 Z 방향)
+    obj.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(obj), c = b.getCenter(new THREE.Vector3()), sz = b.getSize(new THREE.Vector3());
+    const inner = new THREE.Group(); inner.add(obj); obj.position.sub(c); inner.scale.setScalar(2 / Math.max(sz.x, sz.y, sz.z)); spin.add(inner);
+  };
+  const fallback = () => { const m = new THREE.Mesh(new THREE.RingGeometry(0.18, 1, 48), new THREE.MeshBasicMaterial({ color: 0xd9dcf5, side: THREE.DoubleSide })); const g = new THREE.Group(); g.add(m); place(g); };
+  new GLTFLoader().loadAsync(C.url).then(g => place(g.scene)).catch(e => { console.warn(C.url + ' CD 모델을 못 불러와서 기본 원판을 써요', e); fallback(); });
+  CD.render = dt => { CD.spin += ((AU.muted ? 0 : C.spin) - CD.spin) * Math.min(1, dt * 6); spin.rotation.z += CD.spin * dt; r.render(sc, cam); };
+  el.addEventListener('pointerdown', e => e.stopPropagation());  // 뒤쪽 게임 조작(이동·집기)이 같이 눌리지 않게 함
+  el.addEventListener('click', e => { e.stopPropagation(); auResume(); toggleMute(); bgmStart(); });
+  cdUpdate();
+}
+const cdShow = () => { if (!CD.el) cdSetup(); if (CD.el) CD.el.style.display = 'block'; };
+cdShow();  // 타이틀 화면부터 보임
+
+// 기본 세팅
+const renderer = new THREE.WebGLRenderer({ antialias: !CONFIG.pixel, alpha: true });
+renderer.setClearColor(0x000000, 0);  // 타이틀 동안 배경(CSS)이 비치도록 투명
+// 화면 크기를 pixel 배만큼 줄여서 그린 뒤 CSS 로 확대
+function fitRenderer() {
+  if (CONFIG.pixel > 0) { renderer.setPixelRatio(1); renderer.setSize(Math.ceil(innerWidth / CONFIG.pixel), Math.ceil(innerHeight / CONFIG.pixel), false); }
+  else { renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(innerWidth, innerHeight); }
+}
+fitRenderer();
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.shadowMap.enabled = !!CONFIG.pixel;  // 캐릭터 모양 그림자 (픽셀 모드)
+renderer.shadowMap.type = THREE.BasicShadowMap;  // 번지지 않는 딱딱한 가장자리
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+const planet = new THREE.Group();  // 지구는 여기에 담고 타이틀 동안 숨김
+planet.visible = false;
+scene.add(planet);
+
+const HS = CONFIG.height / 1.7;  // 캐릭터 크기 배율: 카메라·충돌 거리에 곱함
+const camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.1, 400);
+
+// 캐릭터·지구의 대부분은 조명을 안 받는 재질임
+// 해는 캐릭터의 '머리 위 하늘'을 따라다녀서 지구 어디에 서 있어도 같은 방향에서 비춰
+const hemi = new THREE.HemisphereLight(0xffffff, 0x7a9a5a, 1.1);
+const sun = new THREE.DirectionalLight(0xfff1d6, 2.6);
+const SUN_OFFSET = new THREE.Vector3(30, 50, 20);  // 캐릭터 기준(로컬) 하늘 방향
+scene.add(hemi, sun, sun.target);
+// 그림자 전용 빛
+const shadowLight = new THREE.DirectionalLight(0xffffff, 0.001);
+const SHADOW_OFFSET = new THREE.Vector3(-8, 30, -5);  // 캐릭터 기준 하늘 방향
+shadowLight.castShadow = CONFIG.pixel > 0;
+shadowLight.shadow.mapSize.set(1024, 1024);
+Object.assign(shadowLight.shadow.camera, { left: -6 * HS, right: 6 * HS, top: 6 * HS, bottom: -6 * HS, near: 1, far: 80 });
+shadowLight.shadow.bias = -0.0005;
+scene.add(shadowLight, shadowLight.target);
+
+// 지구
+
+const earthMeshes = [];  // 발밑 높이를 재는 레이캐스트용
+const ray = new THREE.Raycaster();
+const up = new THREE.Vector3(0, 1, 0);  // 지금 서 있는 곳의 '위' 방향
+const frame = new THREE.Quaternion();  // 발밑 지표의 방향틀: 로컬 Y = 위, -Z = 앞, X = 오른쪽
+let groundR = CONFIG.earthRadius;  // 지금 서 있는 곳의 지표 반지름 (육지는 바다보다 조금 높음)
+const hitNormal = new THREE.Vector3();
+const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3();
+const _q = new THREE.Quaternion(), _m = new THREE.Matrix4();
+const AXIS_Y = new THREE.Vector3(0, 1, 0), AXIS_Z = new THREE.Vector3(0, 0, 1);
+let earthSpin = 0;  // 타이틀에서 지구가 돈 각도
+const TS = CONFIG.titleScene;  // 타이틀 배경 설정
+const TWALK = !!(TS?.on && TS.walk?.on);  // 시작 화면에서 캐릭터가 지구 위를 걷는 연출
+const SPIN_AXIS = TWALK ? AXIS_Z : AXIS_Y, SPIN_KEY = TWALK ? 'z' : 'y';  // 걷는 연출에서는 지구가 발밑에서 앞뒤로 굴러 (화면을 향한 축으로 회전)
+
+// 캐릭터·지구 공통 셰이더
+// (안 그러면 색이 연해져서 카툰 느낌이 사라짐)
+function cartoonShading(root) {
+  root.traverse(o => {
+    if (!o.isMesh) return;
+    if (o.userData.isCharacter) {
+      const conv = x => {
+        if (x.name === 'Material.024') return new THREE.MeshBasicMaterial({ color: 0x0a0a0a, name: x.name });  // 귀 안쪽 문양: 조명 영향 없이 검정
+        if (x.isMeshStandardMaterial && x.metalness < 0.5) {  // 조명 받는 흰 다리 재질
+          const b = new THREE.MeshBasicMaterial({ map: x.map, color: x.color, side: x.side, transparent: x.transparent, opacity: x.opacity, name: x.name });
+          x.dispose(); return b;
+        }
+        return x;
+      };
+      o.material = Array.isArray(o.material) ? o.material.map(conv) : conv(o.material);
+    }
+    for (const m of [].concat(o.material)) {
+      if (m.isMeshBasicMaterial) m.toneMapped = false;
+      if (m.map) {
+        m.map.anisotropy = renderer.capabilities.getMaxAnisotropy();  // 비스듬히 볼 때 선명하게 함
+        pixelTex(m.map);
+        if (o.userData.noMip) { m.map.generateMipmaps = false; m.map.minFilter = THREE.LinearFilter; m.map.needsUpdate = true; }
+      }
+    }
+  });
+}
+
+// earth.glb
+function setupEarth(gltf) {
+  const root = gltf.scene;
+  root.updateMatrixWorld(true);
+  const ocean = root.getObjectByName('Icosphere');  // 바다 구: 이 메시로 지구의 중심·반지름을 잼
+  if (!ocean) throw new Error('earth.glb 안에 "Icosphere"(바다 구)가 없어요');
+  const c = new THREE.Box3().setFromObject(ocean).getCenter(new THREE.Vector3());
+  const p = ocean.geometry.attributes.position, v = new THREE.Vector3();
+  let r = 0;
+  for (let i = 0; i < p.count; i++) r += v.fromBufferAttribute(p, i).applyMatrix4(ocean.matrixWorld).sub(c).length();
+  root.position.sub(c);
+  planet.scale.setScalar(CONFIG.earthRadius / (r / p.count));
+  planet.add(root);
+  root.traverse(o => { if (o.isMesh) earthMeshes.push(o); });
+  cartoonShading(root);
+  const byName = { 'Material.011': 'ocean', 'Material.012': 'land', 'Ice': 'ice' };  // earth.glb 안의 재질 이름
+  root.traverse(o => { if (o.isMesh) for (const m of [].concat(o.material)) {
+    const c = CONFIG.earthColors[byName[m.name]];
+    if (c != null) { m.map = null; m.color.set(c); m.needsUpdate = true; }  // 텍스처를 빼고 단색으로
+  } });
+  planet.updateMatrixWorld(true);
+}
+
+
+// 지구 모델(earth.glb)에 빠진 섬들
+const EXTRA_LAND = [[1781,-175,1784,-173,1787,-176,1786,-182,1779,-183,1774,-182,1773,-177,1777,-174],[-795,727,-809,733,-808,737,-781,737,-763,731,-763,728,-773,729],[-936,750,-942,746,-968,749,-963,754,-949,756,-940,753],[-937,776,-962,776,-964,778,-944,778],[-968,788,-956,784,-958,781,-973,778,-981,781,-986,785,-986,789],[-881,744,-924,748,-928,754,-929,759,-939,763,-960,764,-971,768,-967,772,-947,771,-936,768,-916,768,-907,765,-910,761,-892,756,-864,755,-828,758,-811,757,-801,753,-798,749,-819,744,-832,746],[-1113,782,-1099,780,-1102,777,-1121,774,-1135,777,-1127,781],[-1115,789,-1097,786,-1109,784,-1125,784,-1125,786],[-945,741,-924,741,-905,739,-920,730,-932,728,-943,720,-954,721,-960,729,-960,734,-955,739],[-1229,761,-1212,769,-1191,775,-1162,776,-1163,769,-1171,765,-1180,765,-1215,759],[-1327,540,-1317,541,-1321,530,-1312,522,-1316,522,-1331,534,-1332,542],[-1055,793,-1035,792,-1008,788,-997,779,-1029,783,-1052,784,-1042,787,-1054,789],[-1078,758,-1069,760,-1059,760,-1057,755,-1063,750,-1097,749,-1122,744,-1137,744,-1139,747,-1118,752,-1163,750,-1177,752,-1163,762,-1154,765,-1126,761,-1108,755,-1091,755,-1105,764,-1096,768,-1086,767],[-1069,735,-1053,736,-1045,734,-1054,728],[-985,767,-977,763,-977,757,-982,750,-998,749,-1009,751,-1009,756,-1025,756,-1026,763,-1015,763],[-967,802,-953,809,-943,810,-947,812,-924,813,-911,807,-878,803,-870,797,-858,793,-872,790,-890,783,-929,783,-940,788,-939,791,-931,794,-950,794,-961,797],[-916,819,-870,823,-855,827,-843,826,-832,823,-824,829,-763,832,-757,831,-707,832,-658,830,-637,829,-619,826,-619,824,-643,819,-677,815,-655,815,-695,806,-712,798,-739,794,-769,793,-755,792,-762,790,-754,785,-779,779,-784,775,-798,772,-796,770,-779,770,-779,768,-806,762,-832,765,-861,763,-895,765,-896,770,-878,772,-883,779,-876,780,-850,775,-863,782,-880,784,-872,788,-854,790,-851,793,-865,797,-869,803,-834,801,-818,805,-876,805,-894,809,-902,813,-914,816],[-640,470,-637,465,-620,464,-625,460,-629,460,-641,464,-644,467],[-1554,201,-1548,195,-1557,189,-1561,197,-1559,203],[-1665,604,-1657,603,-1656,599,-1662,598,-1675,602],[-1532,580,-1526,579,-1521,576,-1540,567,-1545,570,-1547,575],[-1717,638,-1711,636,-1705,637,-1697,634,-1687,633,-1695,630,-1707,634,-1716,633,-1718,634],[1522,-32,1530,-40,1531,-45,1528,-48,1524,-38,1514,-30,1507,-27,1509,-25,1515,-28],[1515,-56,1502,-63,1497,-63,1483,-57,1484,-54,1493,-56,1498,-55,1500,-50,1502,-55,1508,-55,1511,-51,1516,-48,1515,-42,1521,-41,1523,-43,1523,-49,1520,-55],[1547,-50,1555,-62,1560,-65,1559,-68,1556,-69,1547,-59,1545,-51],[1294,-28,1305,-31,1308,-39,1300,-34,1279,-34,1281,-28],[1269,-38,1262,-36,1260,-32,1270,-31,1272,-35],[1279,22,1280,16,1286,15,1287,11,1286,3,1281,4,1280,-3,1284,-8,1281,-9,1277,-3,1274,10,1276,18],[938,810,959,813,1002,798,999,789,978,788,950,790,933,794,925,801,912,803],[1028,793,1054,787,1051,783,994,779,1013,792],[1388,761,1415,761,1451,756,1443,748,1406,748,1390,746,1370,753,1375,759],[1464,755,1507,751,1496,747,1480,748,1461,752],[1399,734,1408,738,1421,739,1435,735,1436,732],[448,806,483,808,485,805,491,808,500,809,515,807,511,805,489,803,476,800,465,802,471,806],[535,738,559,746,556,751,612,763,645,764,662,768,682,769,689,765,682,762,616,753,585,743,554,724,556,715,575,707,569,706,537,708,534,712,516,715,515,720,525,722,524,728,544,736],[-790,268,-778,268,-778,266,-789,264],[-778,270,-770,266,-772,259,-774,260,-773,265],[-612,-518,-600,-513,-592,-515,-585,-511,-577,-515,-580,-519,-594,-522,-598,-518,-607,-523],[151,797,155,800,170,801,215,790,190,786,185,778,176,776,171,768,159,768,138,774,147,777,132,780,112,789,104,797,132,800,137,797],[274,801,259,795,230,794,201,796,199,798,185,799,174,803,205,806,219,804,229,807],[247,779,225,774,207,777,214,779,208,783,229,785,233,781],[-468,826,-434,832,-399,832,-386,835,-271,835,-208,827,-227,823,-319,822,-314,820,-279,821,-248,818,-229,821,-221,817,-232,812,-158,819,-128,817,-122,813,-163,806,-168,803,-200,802,-177,801,-197,788,-197,776,-185,770,-217,766,-198,761,-196,752,-207,752,-194,743,-216,742,-204,738,-208,735,-236,733,-223,726,-223,722,-243,726,-248,723,-234,721,-221,715,-218,707,-235,705,-255,714,-252,708,-264,702,-223,701,-277,685,-307,681,-318,681,-328,677,-342,667,-364,660,-398,655,-407,648,-407,641,-412,635,-428,627,-424,619,-434,601,-448,600,-463,609,-483,609,-492,614,-499,624,-516,636,-521,643,-523,652,-537,661,-533,668,-540,672,-530,684,-515,687,-511,691,-509,699,-526,694,-535,693,-547,696,-548,703,-544,708,-514,706,-540,715,-550,714,-558,717,-547,726,-573,747,-586,751,-586,755,-613,761,-634,762,-685,761,-714,770,-668,774,-710,776,-733,780,-732,784,-657,794,-653,798,-680,801,-671,805,-637,812,-622,813,-626,818,-572,822,-541,822,-530,819,-504,824,-445,817,-469,822],[689,-486,705,-491,706,-493,703,-497,687,-498],[-671,185,-658,184,-656,182,-658,180,-672,179],[1668,-157,1667,-154,1666,-146,1671,-149,1673,-157],[263,353,262,350,247,349,247,351,235,353,237,357,242,354,258,354,257,352],[1645,-201,1671,-222,1667,-224,1655,-217,1648,-211,1640,-201],[1621,-105,1624,-108,1617,-108,1613,-102],[1617,-96,1615,-98,1608,-89,1606,-83,1609,-83],[1609,-99,1599,-98,1596,-96,1597,-92,1604,-94],[1584,-73,1599,-83,1599,-85,1586,-78,1582,-74],[1565,-66,1575,-73,1573,-74,1569,-72,1565,-68],[1769,-401,1760,-413,1752,-417,1751,-414,1747,-413,1752,-405,1749,-399,1738,-395,1739,-391,1746,-388,1747,-374,1743,-365,1738,-361,1726,-345,1730,-345,1736,-350,1743,-353,1746,-362,1753,-372,1754,-365,1758,-368,1760,-376,1774,-380,1780,-376,1785,-377,1780,-392,1772,-391,1769,-394],[1697,-436,1711,-425,1720,-415,1721,-410,1728,-405,1732,-413,1740,-409,1742,-413,1742,-418,1727,-434,1731,-439,1723,-439,1715,-442,1706,-459,1693,-466,1684,-466,1678,-463,1667,-462,1665,-459,1670,-451,1683,-441],[1477,-408,1483,-409,1484,-421,1480,-424,1479,-432,1476,-429,1469,-436,1460,-435,1454,-427,1453,-420,1447,-412,1447,-407,1464,-411],[1220,250,1212,228,1207,220,1202,228,1201,236,1207,245,1215,253],[87,409,92,412,98,405,97,392,92,392,88,389,84,392,84,404,82,410],[-145,665,-147,658,-136,651,-149,644,-187,635,-228,640,-218,644,-240,649,-222,651,-222,654,-243,656,-237,663,-221,664,-206,657,-191,663,-178,660,-162,665],[1185,93,1172,84,1190,104,1195,114,1197,106,1190,100],[-1023,-719,-1017,-717,-979,-721,-968,-720,-962,-725,-1008,-725,-1018,-723],[-1226,-737,-1224,-733,-1199,-737,-1187,-735,-1202,-741,-1216,-740],[323,351,334,352,335,350,339,351,340,350,330,346,325,347],[-617,108,-609,109,-609,101,-620,101,-617,104]];
+function addExtraLand() {
+  if (!CONFIG.extraLand) return;
+  const sc = planet.scale.x, hs = [];
+  for (const [la, lo] of [[5, 20], [50, 80], [-25, 135], [40, -100]]) {  // 모델 육지의 실제 높이를 재서 맞춰
+    latLonDir(la, lo, _a); ray.set(_b.copy(_a).multiplyScalar(CONFIG.earthRadius * 1.5), _c.copy(_a).negate());
+    const h = ray.intersectObjects(earthMeshes, false)[0]; if (h) hs.push(h.point.length());
+  }
+  latLonDir(-30, -120, _a); ray.set(_b.copy(_a).multiplyScalar(CONFIG.earthRadius * 1.5), _c.copy(_a).negate());  // 바다 높이도 재서, 섬 옆면을 바다 밑까지 내림 (두께)
+  const oh = ray.intersectObjects(earthMeshes, false)[0], Ro = (oh ? oh.point.length() : CONFIG.earthRadius * 0.97) / sc;
+  const Rl = ((hs.length ? Math.max(...hs) : CONFIG.earthRadius) + 0.02) / sc, Rb = Ro - (Rl - Ro) * 2 - 0.3 / sc, pos = [], v = new THREE.Vector3();  // Rb = 옆면 맨 아래 (바다보다 한참 아래)
+  const put = (lon, lat, r = Rl) => { latLonDir(lat, lon, v); pos.push(v.x * r, v.y * r, v.z * r); };
+  const sub = (a, b, c) => {  // 삼각형이 크면 쪼개서 구 표면을 따라가게 함
+    const e = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]);
+    if (Math.max(e(a, b), e(b, c), e(c, a)) <= 1.5) { put(...a); put(...b); put(...c); return; }
+    const m = (p, q) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2], ab = m(a, b), bc = m(b, c), ca = m(c, a);
+    sub(a, ab, ca); sub(ab, b, bc); sub(ca, bc, c); sub(ab, bc, ca);
+  };
+  for (const flat of EXTRA_LAND) {
+    const pts = []; for (let i = 0; i < flat.length; i += 2) pts.push([flat[i] / 10, flat[i + 1] / 10]);
+    const tri = THREE.ShapeUtils.triangulateShape(pts.map(p => new THREE.Vector2(p[0], p[1])), []);
+    for (const t of tri) sub(pts[t[0]], pts[t[1]], pts[t[2]]);
+    for (let i = 0; i < pts.length; i++) {  // 옆면: 윤곽선을 따라 윗면 높이
+      const a = pts[i], b = pts[(i + 1) % pts.length], n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 1.0));
+      for (let k = 0; k < n; k++) {
+        const p = [a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n], q = [a[0] + (b[0] - a[0]) * (k + 1) / n, a[1] + (b[1] - a[1]) * (k + 1) / n];
+        put(p[0], p[1]); put(q[0], q[1]); put(p[0], p[1], Rb); put(q[0], q[1]); put(q[0], q[1], Rb); put(p[0], p[1], Rb);
+      }
+    }
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals();
+  const col = CONFIG.earthColors?.land ?? 0x00F5BA;
+  const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: col, side: THREE.DoubleSide, toneMapped: false }));
+  m.frustumCulled = false; planet.add(m); earthMeshes.push(m); planet.updateMatrixWorld(true);
+}
+
+// 'up' 방향 발밑 지표의 반지름을 잼
+function sampleGround() {
+  ray.set(_a.copy(up).multiplyScalar(CONFIG.earthRadius * 1.5), _b.copy(up).negate());
+  const hit = ray.intersectObjects(earthMeshes, false)[0];
+  if (!hit) return null;
+  hitNormal.copy(hit.face.normal).transformDirection(hit.object.matrixWorld);
+  if (hitNormal.dot(up) < 0) hitNormal.negate();
+  return hit.point.length();
+}
+
+// 지표 위 한 점의 방향틀: Y = 위, -Z = 북쪽, X = 동쪽
+function surfaceFrame(dir, out) {
+  const north = _a.set(0, 1, 0).addScaledVector(dir, -dir.y);
+  if (north.lengthSq() < 1e-6) north.set(0, 0, -1);  // 극점에서는 임의의 방향
+  north.normalize();
+  const east = _b.crossVectors(north, dir);
+  return out.setFromRotationMatrix(_m.makeBasis(east, dir, north.negate()));
+}
+
+// 위도·경도 ↔ 지구 모델 방향
+// earth.glb 는 단순하게 만든 지구라 대륙 위치가 실제 지도와 조금씩 어긋나 있음
+// 지역별로 얼마나 밀려 있는지 표(WARP)로 만들어 둠
+// 이 표는 운석 위치
+const WARP = {
+  dx: [  // 경도 보정
+    [  1,  0, -1, -3, -5, -8, -8, -4, -2, -1,  0,  3, -1,  4,  3,  5,  4,  2],
+    [  2,  0, -1, -2, -3, -3, -5, -2, -1, -1, -2, -1, -1,  2,  1,  4,  4,  0],
+    [  3,  0, -1, -2, -3,  0,  1, -3, -1,  0, -4, -1, -1,  0,  2,  0,  2, -1],
+    [  1, -1, -1,  0,  1,  4,  2,  0,  0,  0, -2,  0, -2, -2, -2,  0, -2,  0],
+    [ -3, -2,  0,  4,  3,  5,  0,  1,  4,  2, -1,  0, -2, -2, -3, -4, -6, -5],
+    [ -5,  2,  6,  3, -2, -6,  0,  4,  7,  4,  4,  0,  0, -3,-10, -9, -8,-10],
+    [-10, -2,  1, -1, -8,-12, -4,  6, 11,  9,  7,  2,  0, -4, -8,-11,-15, -8],
+    [ -7, -4, -2, -2,-10,-10, -3,  6,  9,  7,  2,  1, -2, -5, -8,-10,-10, -6],
+  ],
+  dy: [  // 위도 보정
+    [ -5, -4, -2, -1, -1, -2, -3, -4, -6, -9,-13,-13,-13,-17,-16,-14, -6, -6],
+    [ -4, -4,  0,  1,  1,  1, -1, -3, -6,-10,-13,-15,-13,-16,-14, -7, -6, -8],
+    [ -4, -7,  4,  4,  4,  2, -1, -2, -6, -9,-12,-13, -8, -8,-12, -8, -6, -8],
+    [ -5,  1,  4,  5,  8,  4,  0, -3, -4, -8, -7,-12, -4, -5, -8, -7, -3,  1],
+    [  2,  4,  8, 12, 10,  4,  1, -3, -1, -3, -8, -8, -9, -8, -6, -4, -2,  1],
+    [ 10, 12, 11, 12,  6,  0, -2, -3,  0, -4, -6, -6, -5, -3,  0,  0,  4,  2],
+    [  8, 16, 14,  8, -2,  0, -6, -6,  1,  0, -2, -2, -3, -4, -4, -8,  2,  0],
+    [  4, 11, 13, 12,  6,  2, -8,-12, -9, -4, -3, -8,-10,-12,-14,-12,-12, -4],
+  ] };
+const LON_AT_MINUS_Z = 6;  // 모델의 -Z 방향이 동경 6°
+function warpAt(latM, lonM) {  // 모델 좌표 (위도, 경도) 에서 더해줄 [경도 보정, 위도 보정]
+  if (CONFIG.geoWarp === false) return [0, 0];
+  const fx = (((lonM + 180) % 360) + 360) % 360 / 20, i0 = Math.floor(fx) % 18, i1 = (i0 + 1) % 18, tx = fx - Math.floor(fx);
+  const fy = Math.min(6.999999, Math.max(0, (latM + 60) / 20)), j0 = Math.floor(fy), j1 = Math.min(7, j0 + 1), ty = fy - j0;
+  const at = (T, j, i) => T[j][i];
+  const bil = T => (1 - ty) * ((1 - tx) * at(T, j0, i0) + tx * at(T, j0, i1)) + ty * ((1 - tx) * at(T, j1, i0) + tx * at(T, j1, i1));
+  return [bil(WARP.dx), bil(WARP.dy)];
+}
+function latLonDir(lat, lon, out) {  // 실제 위도·경도
+  let mLat = lat, mLon = lon - LON_AT_MINUS_Z;
+  for (let k = 0; k < 12; k++) { const [dx, dy] = warpAt(mLat, mLon); mLat = lat - dy; mLon = lon - LON_AT_MINUS_Z - dx; }
+  const phi = THREE.MathUtils.degToRad(Math.max(-89.9, Math.min(89.9, mLat))), theta = THREE.MathUtils.degToRad(mLon);
+  return out.set(-Math.cos(phi) * Math.sin(theta), Math.sin(phi), -Math.cos(phi) * Math.cos(theta));
+}
+function dirToLatLon(v) {  // 모델 위의 방향
+  const mLat = Math.asin(THREE.MathUtils.clamp(v.y, -1, 1)) * 180 / Math.PI, mLon = Math.atan2(-v.x, -v.z) * 180 / Math.PI;
+  const [dx, dy] = warpAt(mLat, mLon);
+  return { lat: mLat + dy, lon: ((mLon + LON_AT_MINUS_Z + dx + 540) % 360) - 180 };
+}
+
+// 발밑 동그란 그림자
+const blob = (() => {
+  // 픽셀 모드: 캐릭터 모양 그대로 지면에 떨어지는 단색 그림자
+  if (CONFIG.pixel) {
+    const geo = new THREE.SphereGeometry(1, 40, 6, 0, Math.PI * 2, 0, 6 * HS / CONFIG.earthRadius);  // 지구 곡면을 따라가는 조각 (반경 6*HS)
+    const mesh = new THREE.Mesh(geo, new THREE.ShadowMaterial({
+      color: 0x2b1f7a, opacity: 0.38,  // 그림자 색·진하기 (단색, 그라데이션 없음)
+      depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }));
+    mesh.receiveShadow = true; mesh.userData.cap = true;
+    mesh.visible = false;
+    scene.add(mesh);
+    return mesh;
+  }
+  const cv = document.createElement('canvas'), g = cv.getContext('2d');
+  cv.width = cv.height = 64;
+  const grd = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  grd.addColorStop(0, 'rgba(0,0,0,.4)'); grd.addColorStop(.6, 'rgba(0,0,0,.25)'); grd.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = grd; g.fillRect(0, 0, 64, 64);
+  const mesh = new THREE.Mesh(new THREE.CircleGeometry(0.8 * HS, 24), new THREE.MeshBasicMaterial({
+    map: new THREE.CanvasTexture(cv), transparent: true, depthWrite: false, toneMapped: false,
+    polygonOffset: true, polygonOffsetFactor: -4 }));
+  mesh.visible = false;
+  scene.add(mesh);
+  return mesh;
+})();
+
+// 입력
+const keys = new Set();
+let state = 'title';          // 'title' → 'starting' → 'play'
+let ready = false;  // 모델 로딩 끝나면 true
+let flyIn = 0;  // 시작 직후 카메라가 천천히 날아오는 시간(초)
+const startBtn = document.getElementById('start-btn');
+const fade = document.getElementById('fade');
+addEventListener('keydown', e => {
+  if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault();
+  keys.add(e.code);
+  if (state === 'title' && ready && (e.code === 'Enter' || e.code === 'Space')) startGame();
+});
+addEventListener('keyup', e => keys.delete(e.code));
+addEventListener('blur', () => keys.clear());
+
+let yaw = 0, pitch = 0.35, camDist = CONFIG.camDist * HS;
+const canvas = renderer.domElement;
+
+let mouseHeading = null;
+let target = null;  // 마우스를 누르고 있는 동안 커서가 가리키는 지표면의 방향
+let holdPos = null;  // 누르고 있는 커서 화면 좌표
+const clickRay = new THREE.Raycaster(), ndc = new THREE.Vector2();
+let down = null;
+let lastDown = { t: -1e9, x: 0, y: 0 };  // 직전 클릭 (더블클릭 판정용)
+let mouseRun = false;  // 더블클릭하고 계속 누르고 있는 동안 true
+canvas.addEventListener('pointerdown', e => {
+  const now = performance.now();
+  mouseRun = now - lastDown.t < CONFIG.doubleClickMs && Math.hypot(e.clientX - lastDown.x, e.clientY - lastDown.y) < 24;  // 빠르게 두 번 누르면 달리기
+  lastDown = mouseRun ? { t: -1e9, x: 0, y: 0 } : { t: now, x: e.clientX, y: e.clientY };
+  holdPos = { x: e.clientX, y: e.clientY };
+  down = { x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, drag: false, t: performance.now() };
+  canvas.setPointerCapture?.(e.pointerId);
+});
+canvas.addEventListener('pointermove', e => {
+  if (!down || state !== 'play') return;
+  if (holdPos) { holdPos.x = e.clientX; holdPos.y = e.clientY; }
+  if (!down.drag && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 5) down.drag = true;
+  if (!down.drag) return;
+  yaw   -= (e.clientX - down.lx) * CONFIG.mouseSens;
+  pitch += (e.clientY - down.ly) * CONFIG.mouseSens;
+  const t = zoomT();
+  pitch = Math.min(1.45, Math.max(THREE.MathUtils.lerp(0.02, -1.45, t), pitch));
+  down.lx = e.clientX; down.ly = e.clientY;
+});
+const release = () => { down = null; holdPos = null; target = null; mouseRun = false; };
+canvas.addEventListener('pointerup', e => { pickStar(e); release(); });  // 짧게 클릭하면 운석 집기 (pickStar)
+canvas.addEventListener('pointercancel', release);
+addEventListener('blur', release);
+// 멀리 뺄수록 1 (지구 전체 보기 모드)
+const zoomT = () => THREE.MathUtils.smoothstep(camDist, CONFIG.earthRadius * 0.7, CONFIG.earthRadius * 2.2);
+addEventListener('wheel', e => {
+  camDist = Math.min(CONFIG.camMax * HS, Math.max(CONFIG.camMin * HS, camDist * Math.exp(e.deltaY * 0.001)));
+}, { passive: true });
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+  fitRenderer();
+});
+
+// 운석
+// 위도·경도 데이터마다 별 하나를 지구 표면에 세우고, 연도순으로 하늘에서 떨어뜨림
+// 31,929개를 전부 그리면 무거워서 '카메라에서 보이는 쪽'만 InstancedMesh
+// 발밑 높이는 처음 보일 때 한 번만 재서 저장해 둠
+let stars = null;
+// 글씨 정보는 전부 맨 위 패널 하나에
+const fs = (n, min = 8) => Math.max(min, Math.round(n * PF)) + 'px';  // 폰트 배율(PF) 적용한 글씨 크기
+const lbStyle = `font-size:${fs(14)};opacity:.78;letter-spacing:.16em;margin-bottom:${Math.round(6 * Math.max(PF, .8))}px`;  // 작은 이름표(YEAR 등) 스타일
+const hudBox = document.createElement('div');
+hudBox.style.cssText = 'position:fixed;top:'+CONFIG.hud.top+'px;left:50%;transform:translateX(-50%);z-index:5;pointer-events:none;display:none;color:'+UIC+';box-sizing:border-box;max-width:96vw;' +
+  'font-family:' + UIFONT + ';width:min('+CONFIG.hud.width+'px,98vw);text-align:center;white-space:nowrap;' +
+  '';  // 박스·그림자 없이 글씨만
+hudBox.innerHTML =
+  `<div style="display:grid;grid-template-columns:${(CONFIG.hud.country ? CONFIG.hud.cols : [CONFIG.hud.cols[0], CONFIG.hud.cols[2]]).map(v => v + 'fr').join(' ')};align-items:start">` +  // 세 칸을 같은 폭으로
+    `<div><div style="${lbStyle}">YEAR</div><div id="hYear" style="font-size:${fs(38)};line-height:1.5;font-weight:700">----</div></div>` +
+    (CONFIG.hud.country ?     `<div style="min-width:0"><div style="${lbStyle}">COUNTRY</div><div id="hCountry" style="font-size:${fs(38)};line-height:1.5;font-weight:700">—</div></div>` : '') +
+    `<div><div style="${lbStyle}">FALLEN</div><div style="font-size:${fs(38)};line-height:1.5;font-weight:700"><span id="hCount">0</span><span id="hTotal" style="font-size:.62em;opacity:.7;font-weight:500"></span></div></div>` +
+  `</div>` +
+  `<div id="hInfo" style="margin-top:14px;font-size:${fs(19)};line-height:1.7;text-align:center;min-height:3.4em;display:flex;flex-direction:column;justify-content:center"></div>`;
+document.body.append(hudBox);
+const hYear = hudBox.querySelector('#hYear'), hCountry = hudBox.querySelector('#hCountry') || { textContent: '' }, hCount = hudBox.querySelector('#hCount'), hTotal = hudBox.querySelector('#hTotal'), hInfo = hudBox.querySelector('#hInfo');
+const HINT = `<div style="opacity:.6;font-size:.82em">Click a meteorite to pick it up</div>`;
+
+// 운석 집기: 클릭
+let grab = null;  // { i: 운석 번호, phase: 'walk'(걸어가는 중) | 'hold'(들고 있음) }
+let heldId = -1;  // 들고 있는 운석 번호 (땅에서는 안 그림)
+let heldMesh = null;  // 머리 위에 들고 있는 별
+const detail = document.createElement('div');
+detail.id = 'mcard';
+{ const C = CONFIG.card || {}; Object.assign(detail.style, { left: (C.left ?? 36) + 'px', top: (C.top ?? 190) + 'px', width: Math.min(C.width ?? 430, innerWidth - 40) + 'px', color: UIC, fontFamily: UIFONT }); detail.style.setProperty('--uc', UIC); detail.style.setProperty('--ca', C.opacity ?? 0.42); detail.style.setProperty('--cbg', C.bg ?? '#fff'); detail.style.setProperty('--cb', (C.blur ?? 8) + 'px'); }
+document.body.append(detail);  // 운석 정보 카드: 화면 왼쪽에 떠 있는 카드
+const mline = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); mline.id = 'mline';  // 카드 → 들고 있는 운석 연결선
+mline.innerHTML = `<path pathLength="1" stroke="${UIC}"/><circle r="5" fill="${UIC}"/>`; document.body.append(mline);
+const mlPath = mline.firstChild, mlDot = mline.lastChild; let cardHide = 0;
+detail.addEventListener('click', e => { if (e.target.closest('[data-pocket]')) pocketStar(); else if (e.target.closest('[data-putback]')) dropStar(); });
+
+
+// 정보 카드 제목 옆 작은 3D 운석
+const ICON = 24;  // 아이콘 크기(px)
+let miniStar = null, bigSpinArgs = null;
+function makeMiniStar(kinds, rr, big) {
+  const r = new THREE.WebGLRenderer({ antialias: false, alpha: true });
+  const PW = big ? 720 : Math.round((Math.min(CONFIG.card?.width ?? 430, innerWidth - 40) - 40) / 2), PH = big ? 720 : Math.round((CONFIG.card?.previewH ?? 130) / 2); r.setPixelRatio(1); r.setSize(PW, PH, false); r.setClearColor(0x000000, 0);
+  const el = r.domElement; el.className = 'mc-pv'; el.style.cssText = `position:static;inset:auto;z-index:auto;width:100%;height:${big ? '100%' : (CONFIG.card?.previewH ?? 130) + 'px'};display:block;image-rendering:${big ? 'auto' : 'pixelated'}`;  // (페이지 전체 canvas 스타일을 덮어써서 글씨 옆에 자리잡게 함)
+  const sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, PW / PH, 0.01, 100), root = new THREE.Group();
+  const groups = kinds.map(k => { const g = new THREE.Group(); for (const p of k.partDefs) g.add(new THREE.Mesh(p.geo, p.mat)); g.visible = false; root.add(g); return g; });
+  sc.add(root, new THREE.HemisphereLight(0xffffff, 0x888888, 1.6), new THREE.DirectionalLight(0xffffff, 1.5));
+  cam.position.set(0, 0, rr / Math.sin(THREE.MathUtils.degToRad(15)) * 0.9);
+  return { el, show(k) { groups.forEach((g, n) => g.visible = n === k); }, render(t, dt) { root.rotation.y += dt * 1.8; root.rotation.x = 0.35 + Math.sin(t * 2) * 0.15; r.render(sc, cam); } };
+}
+function fillTitleMeteors(root, kinds, rr) {  // 제목 속 운석 그림
+  const SZ = 112, r = new THREE.WebGLRenderer({ antialias: false, alpha: true, preserveDrawingBuffer: true }); r.setPixelRatio(1); r.setSize(SZ, SZ, false); r.setClearColor(0x000000, 0);
+  const sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 1, 0.01, 100), g = new THREE.Group();
+  sc.add(g, new THREE.HemisphereLight(0xffffff, 0x888888, 1.6), new THREE.DirectionalLight(0xffffff, 1.5)); cam.position.set(0, 0, rr / Math.sin(THREE.MathUtils.degToRad(15)) * 0.72);
+  const parts = kinds.map(k => { const q = new THREE.Group(); for (const p of k.partDefs) q.add(new THREE.Mesh(p.geo, p.mat)); q.visible = false; g.add(q); return q; });
+  root.querySelectorAll('.tm,.tma').forEach(el => {
+    const k = (+el.dataset.k || 0) % kinds.length, v = +el.dataset.v || 0; parts.forEach((q, n) => q.visible = n === k);
+    g.rotation.set(0.3 + v * 0.7, v * 1.9, v * 0.5); r.render(sc, cam); { const u = r.domElement.toDataURL(); if (el instanceof SVGElement) el.setAttribute('href', u); else el.style.backgroundImage = `url(${u})`; }
+  });
+  r.dispose();
+}
+function bakeKindSprites(kinds, rr, SZ = 96) {  // 종류별 운석 그림을 3D 모델에서 구움
+  const r = new THREE.WebGLRenderer({ antialias: SZ > 128, alpha: true, preserveDrawingBuffer: true }); r.setPixelRatio(1); r.setSize(SZ, SZ, false); r.setClearColor(0x000000, 0);
+  const sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 1, 0.01, 100), g = new THREE.Group();
+  sc.add(g, new THREE.HemisphereLight(0xffffff, 0x888888, 1.6), new THREE.DirectionalLight(0xffffff, 1.5)); cam.position.set(0, 0, rr / Math.sin(THREE.MathUtils.degToRad(15)) * 0.72);
+  const out = kinds.map(k => { while (g.children.length) g.remove(g.children[0]); for (const p of k.partDefs) g.add(new THREE.Mesh(p.geo, p.mat)); g.rotation.set(0.3, 0.9, 0.2); r.render(sc, cam); return r.domElement.toDataURL(); });
+  r.dispose(); return out;
+}
+function showDetail(i) {
+  const S = stars, m = S.data[i], N = S.data.length, g = m['mass (g)'] || 0, lat = m['reclat(위도)'], lon = m['reclong(경도)'];
+  const c = countryObjAt(lat, lon);
+  const TN = CONFIG.tail.label?.texts?.[KIND_NAMES[S.cls[i]]] || KIND_NAMES[S.cls[i]];  // 이 운석의 종류 이름 (꼬리 글씨와 같은 이름)
+  const row = (label, value, n) => `<div class="mc-i mc-row" style="--n:${n}"><span>${label}</span><span>${value}</span></div>`;
+  const F = fs(15);
+  detail.innerHTML =
+    `<div class="mc-i" style="--n:0"><span id="dIconSlot"></span></div>` +
+    `<div class="mc-i" style="--n:1;font-size:${F};margin-top:16px"><div class="mc-ul" style="text-transform:uppercase;word-break:break-word">${m.name}</div><div style="font-style:italic">${TN} meteorite</div></div>` +
+    `<div style="font-size:${F};margin-top:16px">${row('Fell in', m.year || '?', 3)}${row('Mass', fmtMass(g), 4)}${row('Found in', c ? c.name : 'Ocean', 5)}</div>` +
+    `<div style="font-size:${F};margin-top:16px"><span data-pocket class="mc-i mc-btn mc-ul mc-pk" style="--n:6">[E] Put in bag</span><span data-putback class="mc-i mc-btn mc-ul" style="--n:7"><span class="mc-e">[E]</span><span class="mc-esc">[Esc]</span> Put back</span></div>`;
+  if (miniStar) miniStar.show(S.cls[i]);
+  const slot = detail.querySelector('#dIconSlot'); if (slot && miniStar) slot.replaceWith(miniStar.el);  // 색 네모 대신 이 운석 3D 모델
+  clearTimeout(cardHide); detail.style.display = 'block'; void detail.offsetWidth;  // (처음 상태를 한 번 그려야 스르륵 나타나는 모션이 시작됨)
+  detail.classList.add('on'); if (CONFIG.card?.line !== false) mline.classList.add('on');
+}
+
+function pickStar(e) {  // 짧게 클릭했을 때만
+  if (state !== 'play' || ending || !stars || !down || down.drag || performance.now() - down.t > 350) return;
+  ndc.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+  clickRay.setFromCamera(ndc, camera);
+  for (const p of stars.pickMeshes) p.boundingSphere = null;  // 별 위치가 매 프레임 바뀌므로 충돌 범위를 다시 계산
+  const hit = clickRay.intersectObjects(stars.pickMeshes, false)[0];
+  if (!hit || hit.instanceId == null) return;
+  const eh = clickRay.intersectObjects(earthMeshes, false)[0];
+  if (eh && eh.distance < hit.distance - 0.5) return;  // 지구 뒤쪽 별은 못 집음
+  const i = hit.object.userData.kind.idOf[hit.instanceId];
+  if (i === heldId) return;
+  if (grab) dropStar();  // 들고 있던 게 있으면 먼저 내려놓음
+  grab = { i, phase: 'walk' };
+}
+let heldRing = null;
+function makeHeldRing() {  // 운석 밑에 깔리는 링
+  const RC = CONFIG.card?.ring || {}, g = new THREE.Group(), n = RC.count ?? 3, rg = new THREE.RingGeometry(0.94, 1, 72), dg = new THREE.CircleGeometry(0.06, 12);
+  const mat = () => new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide });
+  const mk = (geo, kind) => { const m = new THREE.Mesh(geo, mat()); m.rotation.x = -Math.PI / 2; m.frustumCulled = false; m.renderOrder = 4; m.userData.kind = kind; g.add(m); return m; };
+  mk(new THREE.RingGeometry(0.9, 1, 72), 'base'); for (let k = 0; k < n; k++) mk(rg, 'wave').userData.k = k;
+  for (let k = 0; k < 4; k++) { const d = mk(dg, 'dot'); d.userData.k = k; }
+  g.visible = false; return g;
+}
+function tickHeldRing(t) {
+  const RC = CONFIG.card?.ring || {}, S = stars, g = heldRing; if (!g || !g.visible) return;
+  const R0 = Math.max(S.rb * grab.sc * 1.5, 0.55 * HS) * (RC.size ?? 1), n = RC.count ?? 3, sp = RC.speed ?? 1;
+  for (const m of g.children) {
+    const u = m.userData;
+    if (u.kind === 'base') { m.scale.setScalar(R0 * 0.62); m.material.opacity = 0.95; }
+    else if (u.kind === 'wave') { const ph = (t * 0.55 * sp + u.k / n) % 1; m.scale.setScalar(R0 * (0.62 + 0.75 * ph)); m.material.opacity = Math.min(1, ph * 8) * (1 - ph) * 0.9; }
+    else { const a = t * 0.8 * sp + u.k * Math.PI / 2, r = R0 * (0.95 + 0.12 * Math.sin(t * 2 + u.k)); m.position.set(Math.cos(a) * r, 0, Math.sin(a) * r); m.scale.setScalar(R0 * 0.9); m.material.opacity = 0.9; }
+  }
+}
+function startHold(i) {
+  const S = stars, sc = S.size[i] * CONFIG.starScale;  // 들었을 때 크기 = 땅에 떨어져 있던 크기 그대로
+  grab = { i, phase: 'hold', sc, y: CONFIG.height + 0.1 * HS + S.rb * sc };
+  heldId = i;
+  if ((CONFIG.card?.ring?.on ?? true)) {
+    if (!heldRing) heldRing = makeHeldRing();
+    const RC = CONFIG.card.ring || {}, wk = S.warsKinds?.[S.cls[i]], col = new THREE.Color(RC.color || (wk ? wk.dotCols[0] : '#ffffff'));
+    for (const m of heldRing.children) m.material.color.copy(col);
+    heldRing.visible = true; player.add(heldRing);
+  }
+  for (const k of S.kinds) k.held.visible = k === S.kinds[S.cls[i]];  // 이 운석 종류의 모델만 보이게 함
+  heldMesh.scale.setScalar(sc); heldMesh.visible = true; player.add(heldMesh);
+  SOUND.pick();
+  showDetail(i);
+}
+function dropStar(silent) {
+  if (!grab) return;
+  if (heldId >= 0 && !silent) SOUND.put();
+  grab = null; heldId = -1;
+  if (heldMesh) { heldMesh.visible = false; heldMesh.parent?.remove(heldMesh); }
+  if (heldRing) { heldRing.visible = false; heldRing.parent?.remove(heldRing); }
+  detail.classList.remove('on'); mline.classList.remove('on');  // 사라지는 모션 뒤에 완전히 숨김
+  clearTimeout(cardHide); cardHide = setTimeout(() => { if (!detail.classList.contains('on')) detail.style.display = 'none'; }, 480);
+}
+
+
+const fmtMass = g => g >= 1e6 ? (g / 1e6).toLocaleString('en', { maximumFractionDigits: 2 }) + ' t' : g >= 1e3 ? (g / 1e3).toLocaleString('en', { maximumFractionDigits: 2 }) + ' kg' : g.toLocaleString('en', { maximumFractionDigits: 1 }) + ' g';
+
+const KIND_NAMES = ['stone', 'iron', 'stonyiron', 'special'];
+function meshParts(gltf) {  // GLB 안의 메시들을 (노드 위치 적용해서) [{geo, mat}] 로 뽑음
+  const parts = []; gltf.scene.updateMatrixWorld(true);
+  gltf.scene.traverse(o => { if (o.isMesh) parts.push({ geo: o.geometry.clone().applyMatrix4(o.matrixWorld), mat: o.material }); });
+  return parts;
+}
+function setupMeteorites(gltf, data, typeGltfs = {}) {
+  const base = meshParts(gltf);
+  if (!base.length) return;
+  const fixMat = mat => { if (mat.isMeshBasicMaterial) mat.toneMapped = false; if (mat.map) { mat.map.anisotropy = renderer.capabilities.getMaxAnisotropy(); pixelTex(mat.map); } };
+  // 종류마다 모델을 준비
+  const refBox = new THREE.Box3(); base.forEach(p => { p.geo.computeBoundingBox(); refBox.union(p.geo.boundingBox); });
+  const refC = refBox.getCenter(new THREE.Vector3()); base.forEach(p => p.geo.translate(-refC.x, -refC.y, -refC.z));
+  const refSph = new THREE.Sphere(); refBox.translate(refC.clone().negate()).getBoundingSphere(refSph);
+  const RREF = refSph.radius;
+  const kinds = KIND_NAMES.map(nm => {
+    const cfgK = CONFIG.meteorTypes?.[nm] || {};
+    let parts = typeGltfs[nm] ? meshParts(typeGltfs[nm]) : [];
+    if (parts.length) {
+      const bb = new THREE.Box3(); parts.forEach(p => { p.geo.computeBoundingBox(); bb.union(p.geo.boundingBox); });
+      const c = bb.getCenter(new THREE.Vector3()); parts.forEach(p => p.geo.translate(-c.x, -c.y, -c.z));
+      const sph = new THREE.Sphere(); bb.translate(c.clone().negate()).getBoundingSphere(sph);
+      const k = RREF / sph.radius * (cfgK.scale ?? 1); parts.forEach(p => p.geo.scale(k, k, k));
+    } else parts = base.map(p => ({ geo: p.geo.clone().scale(cfgK.scale ?? 1, cfgK.scale ?? 1, cfgK.scale ?? 1), mat: p.mat }));
+    parts.forEach(p => { p.geo.computeBoundingSphere(); fixMat(p.mat); });
+    return { name: nm, partDefs: parts, n: 0, nc: 0 };
+  });
+  const N = data.length, R = CONFIG.earthRadius;
+  const dir = new Float32Array(N * 3), size = new Float32Array(N), rad = new Float32Array(N).fill(-1), yaw = new Float32Array(N), tApp = new Float32Array(N);
+  const cls = new Uint8Array(N); for (let i = 0; i < N; i++) { const k = KIND_NAMES.indexOf(data[i]['종류']); cls[i] = k < 0 ? 0 : k; }  // 운석 종류 번호 (없으면 돌)
+  const d = new THREE.Vector3();
+
+  // 연도 → 재생 시간
+  const years = data.map(m => m.year || 0).filter(y => y > 0);
+  const y0 = Math.min(...years), y1 = Math.max(...years);
+  const cnt = new Float64Array(y1 - y0 + 2);
+  for (const y of years) cnt[y - y0 + 1]++;
+  for (let i = 1; i < cnt.length; i++) cnt[i] += cnt[i - 1];  // cnt[k] = (y0+k 년 '이전'까지 개수)
+  const f = k => 0.6 * cnt[k] / years.length + 0.4 * k / (y1 - y0 + 1);  // 0~1 로 정규화된 진행도
+  const yearTable = []; for (let k = 0; k <= y1 - y0 + 1; k++) yearTable.push(f(k));
+
+  const lo = Math.log10(1), hi = Math.log10(Math.max(...data.map(m => m['mass (g)'] || 1)));
+  for (let i = 0; i < N; i++) {
+    const m = data[i];
+    latLonDir(m['reclat(위도)'], m['reclong(경도)'], d);
+    dir.set([d.x, d.y, d.z], i * 3);
+    const t = (Math.log10(Math.max(1, m['mass (g)'] || 1)) - lo) / (hi - lo);  // 질량 0~1 (로그)
+    size[i] = CONFIG.starMinSize + (CONFIG.starMaxSize - CONFIG.starMinSize) * t;  // 무거울수록 크게
+    const h = Math.sin(i * 12.9898) * 43758.5453; yaw[i] = (h - Math.floor(h)) * Math.PI * 2;  // 별마다 다른 방향
+    const k = Math.min(y1 - y0, Math.max(0, (m.year || y0) - y0));
+    tApp[i] = (f(k) + ((i * 0.6180339) % 1) * (f(k + 1) - f(k))) * CONFIG.timelineSec;  // 떨어지기 시작하는 시각(초)
+  }
+
+  // 겹침 정리: 무거운 운석부터 자리 잡음
+  const old = i => (data[i].year || 9999) < CONFIG.keepOldBefore;  // 오래된 운석은 먼저 자리를 잡아서, 더 큰 운석에 합쳐져 사라지지 않게 함
+  const order = Array.from({ length: N }, (_, i) => i).sort((a, b) => (old(b) - old(a)) || ((data[b]['mass (g)'] || 0) - (data[a]['mass (g)'] || 0)));
+  const merged = new Uint16Array(N), keepList = [], grid = new Map(), CELL = 4;
+  const cellOf = (x, y, z) => (Math.floor(x * R / CELL) + 64) * 16384 + (Math.floor(y * R / CELL) + 64) * 128 + (Math.floor(z * R / CELL) + 64);
+  for (const i of order) {
+    const x = dir[i * 3], y = dir[i * 3 + 1], z = dir[i * 3 + 2];
+    let hit = -1;
+    if (CONFIG.starSpacing > 0 && !old(i)) {  // 오래된 운석은 합치지 않음
+      const cx = Math.floor(x * R / CELL), cy = Math.floor(y * R / CELL), cz = Math.floor(z * R / CELL);
+      search: for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) for (let dz = -1; dz <= 1; dz++) {
+        const arr = grid.get((cx + dx + 64) * 16384 + (cy + dy + 64) * 128 + (cz + dz + 64));
+        if (!arr) continue;
+        for (const j of arr) {
+          const ex = (x - dir[j * 3]) * R, ey = (y - dir[j * 3 + 1]) * R, ez = (z - dir[j * 3 + 2]) * R;
+          const need = (size[i] + size[j]) * 0.45 * CONFIG.starSpacing;
+          if (ex * ex + ey * ey + ez * ez < need * need) { hit = j; break search; }
+        }
+      }
+    }
+    if (hit >= 0) { if (merged[hit] < 65535) merged[hit]++; continue; }
+    keepList.push(i);
+    const key = cellOf(x, y, z); (grid.get(key) || grid.set(key, []).get(key)).push(i);
+  }
+  const keep = Uint32Array.from(keepList);
+  console.log(`운석 ${N}개 중 ${keep.length}개를 표시 (나머지는 가까운 큰 운석에 합침)`);
+
+  const cap = new Array(kinds.length).fill(0); for (const i of keep) cap[cls[i]]++;
+  const pickMeshes = [];
+  kinds.forEach((K, ki) => {
+    const nCap = Math.max(1, cap[ki]);
+    K.idOf = new Uint32Array(nCap);
+    K.parts = K.partDefs.map(p => {
+      const m = new THREE.InstancedMesh(p.geo, p.mat, nCap);
+      m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      m.frustumCulled = false; m.count = 0; m.visible = false; m.userData.kind = K;
+      scene.add(m); pickMeshes.push(m); return m;
+    });
+    // 그림자 전용 별: 캐릭터 가까이(그림자 범위 안)에 있는 별만 따로 모아서 그림자만
+    const cgeo = K.partDefs.length === 1 ? K.partDefs[0].geo : (mergeGeometries(K.partDefs.map(p => p.geo.index ? p.geo.toNonIndexed() : p.geo)) || K.partDefs[0].geo);
+    K.caster = new THREE.InstancedMesh(cgeo, new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }), 1500);
+    K.caster.castShadow = CONFIG.pixel > 0; K.caster.frustumCulled = false; K.caster.count = 0;
+    scene.add(K.caster);
+    K.held = new THREE.Group(); K.held.visible = false;  // 머리 위에 드는 모습
+    K.partDefs.forEach(p => { const hm = new THREE.Mesh(p.geo, p.mat); hm.frustumCulled = false; hm.castShadow = CONFIG.pixel > 0; K.held.add(hm); });
+  });
+  miniStar = makeMiniStar(kinds, RREF); const kindSprites = bakeKindSprites(kinds, RREF), kindBig = bakeKindSprites(kinds, RREF, 360);
+  window._tmKinds = [kinds, RREF]; bigSpinArgs = [kinds, RREF]; window._fillTM?.(kinds, RREF);
+  heldMesh = new THREE.Group(); heldMesh.visible = false; kinds.forEach(K => heldMesh.add(K.held));  // 머리 위에 드는 별
+  const tSorted = Float32Array.from(tApp).sort();  // 낙하 시각 정렬본
+  //  꼬리: 납작한 도형(동그라미·육각형·링·반짝이)을 줄줄이 늘어놓음
+  let warsTail = null, labTail = null; const warsKinds = [];
+  {
+    const KT = CONFIG.tail.kinds || {}, RING = new THREE.Color(CONFIG.tail.ring || '#CFCDE0');
+    for (const nm of KIND_NAMES) {
+      const T = KT[nm] || KT.stone, cols = T.colors.map(c => new THREE.Color(c));
+      warsKinds.push({ n: T.n, dots: T.dots || 0, size: T.size ?? 1, dotCols: cols, parts: cols.map(f => ({ s: 4, f, l: RING })) });
+    }
+    const g = new THREE.PlaneGeometry(1, 1);
+    for (const [nm, sz] of [['aFill', 3], ['aLine', 3], ['aShape', 1], ['aRot', 1]]) g.setAttribute(nm, new THREE.InstancedBufferAttribute(new Float32Array(WARSMAX * sz), sz).setUsage(THREE.DynamicDrawUsage));
+    warsTail = new THREE.InstancedMesh(g, new THREE.ShaderMaterial({
+      vertexShader: `attribute vec3 aFill; attribute vec3 aLine; attribute float aShape; attribute float aRot;
+        varying vec2 vUv; varying vec3 vF; varying vec3 vL; varying float vS;
+        void main() { mat4 mvm = modelViewMatrix * instanceMatrix; float s = length(mat3(mvm) * vec3(1.0, 0.0, 0.0));
+          float cs = cos(aRot), sn = sin(aRot); vec2 q = position.xy * 2.0;
+          vUv = vec2(cs * q.x - sn * q.y, sn * q.x + cs * q.y); vF = aFill; vL = aLine; vS = aShape;
+          gl_Position = projectionMatrix * vec4(mvm[3].xyz + vec3(position.xy * s, 0.0), 1.0); }`,
+      fragmentShader: `varying vec2 vUv; varying vec3 vF; varying vec3 vL; varying float vS;
+        void main() { vec2 p = vUv; float r = length(p); float e; float w = 0.0; int sh = int(vS + 0.5); vec3 c = vF;
+          if (sh == 1) { vec2 a = abs(p); e = 0.86 - max(dot(a, vec2(0.866025, 0.5)), a.y); w = 0.09; }                       // 육각형
+          else if (sh == 2) { e = 0.1 - abs(r - 0.8); c = vL; }                                                                // 가는 링
+          else if (sh == 3) { float f = pow(abs(p.x), 0.55) + pow(abs(p.y), 0.55); e = (0.95 - f) * 0.9; w = 0.1; }           // 반짝이 별
+          else if (sh == 4) { e = max(0.09 - abs(r - 0.82), 0.5 - r); if (abs(r - 0.82) < 0.09) c = vL; }                       // 링 + 가운데 동그라미
+          else { e = 0.9 - r; }                                                                                                  // 납작한 동그라미
+          if (e < 0.0) discard;
+          if (e < w) c = vL;
+          gl_FragColor = vec4(c, 1.0);
+          #include <colorspace_fragment>
+        }` }), WARSMAX);
+    warsTail.frustumCulled = false; warsTail.count = 0; warsTail.visible = false; scene.add(warsTail);
+    // 꼬리 글씨: 종류 이름 4개를 그림 한 장(아틀라스)에 미리 그려 두고
+    const LB = CONFIG.tail.label;
+    if (LB?.on) {
+      const RH = 96, AW = 1024, ac = document.createElement('canvas'); ac.width = AW; ac.height = RH * 4; const ag = ac.getContext('2d');
+      const asp = [1, 1, 1, 1], fx = [1, 1, 1, 1], fam = LB.file ? `'HelveticaLabel', system-ui, sans-serif` : `'${CONFIG.uiFont?.family || 'Helvetica'}', system-ui, sans-serif`;
+      if (LB.file) { const st = document.createElement('style'); st.textContent = `@font-face{font-family:'HelveticaLabel';font-weight:400;src:url('${LB.file}');font-display:swap}`; document.head.appendChild(st); }
+      const atex = new THREE.CanvasTexture(ac); atex.colorSpace = THREE.SRGBColorSpace; atex.anisotropy = 4;
+      const draw = () => {
+        ag.clearRect(0, 0, AW, RH * 4); ag.font = `${LB.file ? 400 : (LB.weight || 400)} 64px ${fam}`; ag.fillStyle = '#fff'; ag.textBaseline = 'middle'; ag.letterSpacing = '2px';
+        KIND_NAMES.forEach((nm, k) => { const t = LB.texts?.[nm] || nm, w = Math.min(AW - 20, Math.ceil(ag.measureText(t).width) + 12); ag.fillText(t, 6, RH * (k + 0.5) + 2); asp[k] = w / RH; fx[k] = w / AW; });
+        atex.needsUpdate = true;
+      };
+      draw(); document.fonts?.load?.(`${LB.file ? 400 : (LB.weight || 400)} 64px ${fam}`, 'ABC').then(draw).catch(() => 0);
+      const lg = new THREE.PlaneGeometry(1, 1);
+      for (const nm of ['aKind', 'aAlpha', 'aAsp', 'aFx']) lg.setAttribute(nm, new THREE.InstancedBufferAttribute(new Float32Array(LABMAX), 1).setUsage(THREE.DynamicDrawUsage));
+      labTail = new THREE.InstancedMesh(lg, new THREE.ShaderMaterial({ transparent: true, depthWrite: false,
+        uniforms: { map: { value: atex }, uColor: { value: new THREE.Color(LB.color || '#2C2C2C') } },
+        vertexShader: `attribute float aKind; attribute float aAlpha; attribute float aAsp; attribute float aFx; varying vec2 vUv; varying float vA;
+          void main() { mat4 mvm = modelViewMatrix * instanceMatrix; float s = length(mat3(mvm) * vec3(1.0, 0.0, 0.0));
+            vec2 q = vec2((position.x + 0.5) * aAsp + 0.45, position.y) * s;
+            vUv = vec2((position.x + 0.5) * aFx, 1.0 - (aKind + 0.5 - position.y) / 4.0); vA = aAlpha;
+            gl_Position = projectionMatrix * vec4(mvm[3].xyz + vec3(q, 0.0), 1.0); }`,
+        fragmentShader: `uniform sampler2D map; uniform vec3 uColor; varying vec2 vUv; varying float vA;
+          void main() { float a = texture2D(map, vUv).a * vA; if (a < 0.02) discard; gl_FragColor = vec4(uColor, a);
+            #include <colorspace_fragment>
+          }` }), LABMAX);
+      labTail.frustumCulled = false; labTail.count = 0; labTail.visible = false; labTail.renderOrder = 5; labTail.userData = { asp, fx }; scene.add(labTail);
+    }
+  }
+  stars = { wars: warsTail, lab: labTail, warsKinds, kinds, cls, pickMeshes, sprites: kindSprites, spritesBig: kindBig, taken: new Uint8Array(N), snd: new Uint8Array(N), cobj: new Array(N), rb: RREF, tSorted, data, keep, dir, size, rad, yaw, tApp, merged, y0, y1, yearTable, T: 0, playing: false, near: -1 };
+}
+function playTimeline() { if (stars) { stars.snd.fill(0); stars.T = -1.5; stars.playing = true; hudBox.style.display = 'block'; } }  // 살짝 뜸 들이고 시작
+addEventListener('keydown', e => { if (e.code === 'KeyR' && state === 'play') playTimeline(); if ((e.code === 'KeyE' || e.code === 'Escape') && state === 'play' && !ending) { if (e.code === 'KeyE' && pocketStar()) return; dropStar(); } });
+
+// 지금 서 있는 나라
+let countries = null, countryName = '', currentYearText = '';
+const enNames = (() => { try { return new Intl.DisplayNames(['en'], { type: 'region' }); } catch (e) { return null; } })();
+fetch(CONFIG.countriesUrl).then(r => r.json()).then(list => {
+  for (const c of list) {
+    c.name = (enNames && c.c && (() => { try { return enNames.of(c.c); } catch (e) { return null; } })()) || c.n;
+    c.boxes = c.r.map(ring => { let a = 1e9, b = 1e9, cc = -1e9, dd = -1e9; for (const [x, y] of ring) { a = Math.min(a, x); b = Math.min(b, y); cc = Math.max(cc, x); dd = Math.max(dd, y); } return [a, b, cc, dd]; });
+  }
+  list.forEach((c, k) => c.idx = k);
+  countries = list;
+}).catch(e => console.warn('countries.json 을 못 불러왔어요 (나라 표시 건너뜀):', e));
+function inRing(ring, x, y) {
+  let ins = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [xi, yi] = ring[i], [xj, yj] = ring[j];
+    if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) ins = !ins;
+  }
+  return ins;
+}
+const ANTARCTICA = { name: 'Antarctica', c: 'AQ', idx: -1 };
+function countryObjAt(lat, lon) {
+  if (!countries) return null;
+  for (const c of countries) for (let r = 0; r < c.r.length; r++) {
+    const b = c.boxes[r];
+    if (lon < b[0] || lon > b[2] || lat < b[1] || lat > b[3]) continue;
+    if (inRing(c.r[r], lon, lat)) return c;
+  }
+  if (lat < -60) return ANTARCTICA;
+  let best = null, bd = 36; 
+  for (const c of countries) for (const ring of c.r) for (let i = 0; i < ring.length; i += 2) {
+    const dx = (ring[i][0] - lon) * Math.cos(lat * Math.PI / 180), dy = ring[i][1] - lat, dd = dx * dx + dy * dy;
+    if (dd < bd) { bd = dd; best = c; }
+  }
+  return best;
+}
+// 지구 위 나라 이름
+const CL = CONFIG.countryLabels || { on: false };
+let labelsBuilt = false, labelFont = false; const labelMeshes = [];
+if (CL.on) (document.fonts?.load ? document.fonts.load(`700 64px '${CONFIG.uiFont?.family || 'Inter Tight'}'`, 'ABC').catch(() => 0) : Promise.resolve()).then(() => { labelFont = true; });
+function buildCountryLabels() {
+  labelsBuilt = true;
+  const sc = planet.scale.x, R = CONFIG.earthRadius, DEG = R * Math.PI / 180, lr = new THREE.Raycaster(), v = new THREE.Vector3(), east = new THREE.Vector3(), north = new THREE.Vector3(), m4 = new THREE.Matrix4(), o = new THREE.Vector3(), dd = new THREE.Vector3();
+  const fam = `'${CONFIG.uiFont?.family || 'Inter Tight'}', system-ui, sans-serif`, FP = 64, mc = document.createElement('canvas').getContext('2d');
+  for (const c of countries) {
+    let best = -1, ba = 0;
+    for (let r = 0; r < c.r.length; r++) { const b = c.boxes[r], a = (b[2] - b[0]) * (b[3] - b[1]); if (b[2] - b[0] < 200 && a > ba) { ba = a; best = r; } }  // (날짜변경선에 걸친 땅덩이는 제외)
+    if (best < 0) continue;
+    const b = c.boxes[best], ring = c.r[best], bw = b[2] - b[0], bh = b[3] - b[1];
+    let A = 0, cx = 0, cy = 0;  // 땅덩이의 무게중심
+    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) { const [xi, yi] = ring[i], [xj, yj] = ring[j], f = xj * yi - xi * yj; A += f; cx += (xj + xi) * f; cy += (yj + yi) * f; }
+    let lon = (b[0] + b[2]) / 2, lat = (b[1] + b[3]) / 2;
+    if (Math.abs(A) > 1e-9) { const gx = cx / (3 * A), gy = cy / (3 * A); if (inRing(ring, gx, gy)) { lon = gx; lat = gy; } }
+    const name = (c.name || '').toUpperCase(); if (!name) continue;
+    let lines = [name];  // 긴 이름은 두 줄로
+    if (name.length > 13 && name.includes(' ')) { const w = name.split(' '); let bi = 1, bd = 1e9; for (let k = 1; k < w.length; k++) { const d = Math.abs(w.slice(0, k).join(' ').length - w.slice(k).join(' ').length); if (d < bd) { bd = d; bi = k; } } lines = [w.slice(0, bi).join(' '), w.slice(bi).join(' ')]; }
+    mc.font = `700 ${FP}px ${fam}`; mc.letterSpacing = FP * 0.08 + 'px';
+    const tw = Math.max(...lines.map(t => mc.measureText(t).width)), pad = 20, lineH = FP * 1.12;
+    const W = Math.ceil(tw + 2 * pad), H = Math.ceil(lines.length * lineH + 2 * pad);
+    const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d');
+    g.font = `700 ${FP}px ${fam}`; g.letterSpacing = FP * 0.08 + 'px'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+    lines.forEach((t, k) => { const y = pad + lineH * (k + 0.5); g.fillStyle = CL.color; g.fillText(t, W / 2 + FP * 0.04, y); });
+    const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+    const asp = W / H, size = CL.size ?? 1;
+    let ww = Math.min(CL.maxW ?? 11, Math.max(CL.minW ?? 4.2, bw * DEG * 0.5)) * size, hh = ww / asp;
+    const hmax = Math.max(bh * DEG * 0.95, CL.minSize ?? 1.1) * size; if (!CL.flat) { /* 세운 글씨는 높이 제한 없음 */ } else if (hh > hmax) { hh = hmax; ww = hh * asp; }
+    latLonDir(lat, lon, v);
+    lr.set(o.copy(v).multiplyScalar(R * 1.5).applyAxisAngle(SPIN_AXIS, earthSpin), dd.copy(v).negate().applyAxisAngle(SPIN_AXIS, earthSpin));
+    const h = lr.intersectObjects(earthMeshes, false)[0], rl = ((h ? h.point.length() : R) + (CL.flat ? 0.08 : (CL.lift ?? 1.8))) / sc;
+    north.set(0, 1, 0).addScaledVector(v, -v.y); if (north.lengthSq() < 1e-6) north.set(0, 0, -1); north.normalize();
+    east.crossVectors(north, v);
+    const curved = CL.flat && CL.curve !== false;
+    let geo;
+    if (curved) {  // 글씨 판을 잘게 나눠서 각 점을 지구 표면(구)에 딱 붙임
+      const nx = Math.min(32, Math.max(2, Math.ceil(ww / 0.8))), ny = Math.min(8, Math.max(1, Math.ceil(hh / 0.8))), pos = [], uv = [], idx = [], C = v.clone().multiplyScalar(rl), p = new THREE.Vector3();
+      for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) {
+        const x = (i / nx - 0.5) * ww, y = (0.5 - j / ny) * hh;
+        p.copy(C).addScaledVector(east, x / sc).addScaledVector(north, y / sc).normalize().multiplyScalar(rl).sub(C);
+        pos.push(p.x, p.y, p.z); uv.push(i / nx, 1 - j / ny);
+      }
+      for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i, b = a + 1, c = a + nx + 1, d = c + 1; idx.push(a, c, b, b, c, d); }
+      geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx);
+    } else geo = new THREE.PlaneGeometry(ww / sc, hh / sc);
+    const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }));
+    m.position.copy(v).multiplyScalar(rl);
+    m.userData.curved = curved;
+    m.userData.flatQ = curved ? new THREE.Quaternion() : new THREE.Quaternion().setFromRotationMatrix(m4.makeBasis(east, north, v));  // 땅에 눕힌 방향
+    m.frustumCulled = false; m.userData.small = bw * DEG < 3.5; m.userData.dir = v.clone(); m.visible = false;
+    planet.add(m); labelMeshes.push(m);
+  }
+}
+const _lp = new THREE.Vector3(), _lq = new THREE.Quaternion(), _lc = new THREE.Vector3();
+function updateLabels() {
+  if (!CL.on) return;
+  if (!labelsBuilt && state === 'play' && countries && labelFont && earthMeshes.length) buildCountryLabels();
+  const show = state === 'play', zt = zoomT();
+  planet.getWorldQuaternion(_lq).invert().multiply(camera.quaternion);
+  const k = 1 + 1.2 * zt;  // 멀리서 볼수록 글씨를 키워서 읽히게 함
+  const cdist = camera.position.length(), thr = Math.min(0.5, CONFIG.earthRadius / Math.max(1, cdist)) - 0.05; 
+  _lc.copy(camera.position).divideScalar(Math.max(1, cdist));
+  for (const m of labelMeshes) { m.visible = show && m.userData.dir.dot(_lc) > thr && !(CL.hideSmallFar && m.userData.small && zt > 0.4); if (m.visible) { m.quaternion.copy(CL.flat ? m.userData.flatQ : _lq); m.scale.setScalar(m.userData.curved ? 1 : CL.flat ? 1 + 0.6 * zt : 1 + 0.5 * zt); } }
+}
+function countryAt(lat, lon) { const c = countryObjAt(lat, lon); return c ? c.name : ''; }
+
+const _ll = new THREE.Vector3();
+let hudTimer = 0;
+function updateHud(dt) {
+  if (!stars) return;
+  hudTimer -= dt; if (hudTimer > 0) return; hudTimer = 0.1;
+  const S = stars;
+  // 나라
+  _ll.copy(up);
+  const ll = dirToLatLon(_ll), country = countryAt(ll.lat, ll.lon);
+  hYear.textContent = S.yearText || '----';
+  hCountry.textContent = country || '...';
+  { let lo = 0, hi = S.tSorted.length; const tt = S.T - CONFIG.fallSec;  // 땅에 닿은 운석 개수 (이진 탐색)
+    while (lo < hi) { const mid = (lo + hi) >> 1; if (S.tSorted[mid] <= tt) lo = mid + 1; else hi = mid; }
+    hCount.textContent = lo.toLocaleString('en'); hTotal.textContent = ' / ' + S.tSorted.length.toLocaleString('en'); }
+  hInfo.innerHTML = HINT;  // 가까운 운석 정보는 위에 안 띄움
+}
+
+const LABMAX = 600;  // 동시에 보이는 꼬리 글씨 최대 개수
+const WARSMAX = 40000;  // 꼬리 도형 최대 개수
+const _bm = new THREE.Matrix4(), _bp = new THREE.Vector3(), _bq = new THREE.Quaternion(), _bs = new THREE.Vector3();
+const _wp = new THREE.Vector3(), _wq = new THREE.Vector3();
+const _eu = new THREE.Euler(), _camRel = new THREE.Vector3(), _sp = new THREE.Vector3(), _st = new THREE.Vector3(), _sd = new THREE.Vector3(), _sr = new THREE.Raycaster();
+const _cq = new THREE.Quaternion(), _cq2 = new THREE.Quaternion(), _cs = new THREE.Vector3(), _cp = new THREE.Vector3(), _cm = new THREE.Matrix4();
+function composeStar(dirv, r, yaw, sc) {  // 표면 법선 방향으로 세우고, 별마다 다른 방향으로 돌림
+  _cq.setFromUnitVectors(AXIS_Y, dirv);
+  _cq.multiply(_cq2.setFromAxisAngle(AXIS_Y, yaw));
+  return _cm.compose(_cp.copy(dirv).multiplyScalar(r), _cq, _cs.set(sc, sc, sc));
+}
+function updateStars(dt) {
+  if (!stars) return;
+  const titleFall = !!TS?.on && state !== 'play' && TS.meteors === 'fall';
+  if (titleFall && !stars.titleStarted) { stars.titleStarted = true; stars.snd.fill(0); stars.T = -1; stars.playing = true; }  // 시작 화면에서 별똥별 재생 시작
+  const hideStars = !!TS?.on && state !== 'play' && TS.meteors === 'none';  // 타이틀에서 운석을 숨기는 설정
+  const S = stars, cam = _camRel.copy(camera.position).applyAxisAngle(SPIN_AXIS, -earthSpin), dist = cam.length(), pv = planet.visible && !hideStars;  // (지구가 돌아도 보이는 쪽을 맞게 고르려고 카메라 위치를 반대로 돌려서 계산)
+  for (const K of S.kinds) { K.caster.visible = pv; for (const p of K.parts) p.visible = pv; } if (S.wars) S.wars.visible = pv; if (S.lab) S.lab.visible = pv;
+  if (!pv || dist < 1) return;
+  if (S.playing) {
+    S.T += dt;
+    const p = Math.max(0, S.T) / CONFIG.timelineSec;  // 현재 진행도
+    let k = 0; while (k < S.yearTable.length - 1 && S.yearTable[k + 1] <= p) k++;
+    S.yearText = p >= 1 ? S.y1 : S.y0 + k;
+    if (S.T > CONFIG.timelineSec + CONFIG.fallSec + CONFIG.tail.linger + 1) { if (state === 'play') { S.playing = false; } else { S.T = -1; S.snd.fill(0); } }  // 마지막 운석까지 다 떨어지면 한마디
+  }
+  const cd = _sd.copy(cam).divideScalar(dist), zt = TS?.on && state !== 'play' ? 1 : zoomT();  // 타이틀에서는 멀리서 보는 크기로
+  const minDot = Math.min(0.999, (CONFIG.earthRadius * 0.93) / dist) - 0.04;  // 수평선 너머(뒷면)는 그리지 않음
+  const boost = 1 + (CONFIG.starFarBoost - 1) * zt;
+  const showAll = !S.playing && S.T >= 0;  // 재생이 끝났으면 전부 보임
+  let nl = 0, nw = 0, budget = 900, landN = 0;
+  const lingerSec = S.wars ? (CONFIG.tail.linger || 0) : 0;
+  for (const K of S.kinds) K.n = K.nc = 0;
+  const nearCos = Math.cos(7 * HS / CONFIG.earthRadius);  // 캐릭터에서 이 안쪽 별만 그림자를 만듦
+  for (let a = 0; a < S.keep.length; a++) {
+    const i = S.keep[a];
+    if (i === heldId || S.taken[i]) continue;  // 들고 있는 운석·주머니에 넣은 운석은 땅에 안 그림
+    if (titleFall && i % (TS.fallEvery || 120)) continue;  // 시작 화면에서는 일부만 가끔 떨어짐
+    const x = S.dir[i * 3], y = S.dir[i * 3 + 1], z = S.dir[i * 3 + 2];
+    if (x * cd.x + y * cd.y + z * cd.z < minDot) continue;
+    let fall = 0, pop = 1, tailLen = 0, tailQ = -1;
+    if (showAll && TS?.on && state !== 'play' && S.tApp[i] > TS.landed * (CONFIG.timelineSec + CONFIG.fallSec)) continue;  // 타이틀: 일부 연도만 박혀 있게 함
+    if (!showAll) {
+      const t = S.T - S.tApp[i];
+      if (t < 0) continue;  // 아직 이 연도가 안 됨
+      if (t >= CONFIG.fallSec && !S.snd[i]) {  // 땅에 닿는 순간 한 번: 질량에 따라 다른 소리, 가까울수록 크게
+        S.snd[i] = 1;
+        if (landN < SND.maxPerFrame && state === 'play') {
+          const dd = Math.acos(Math.min(1, x * up.x + y * up.y + z * up.z)) * CONFIG.earthRadius, gn = 1 - dd / SND.hearRange;
+          if (gn > 0.02) { landN++; SOUND.land((S.size[i] - CONFIG.starMinSize) / (CONFIG.starMaxSize - CONFIG.starMinSize), gn * gn); }
+        }
+      }
+      if (t < CONFIG.fallSec) { const q = t / CONFIG.fallSec; fall = (1 - q * q) * CONFIG.fallHeight; tailLen = 2 + 9 * q; }  // 꼬리: 빨라질수록 길어짐
+      else if (t < CONFIG.fallSec + 0.3) tailLen = 11 * (1 - (t - CONFIG.fallSec) / 0.3);  // 착지하면 꼬리가 짧아지며 사라짐
+      if (lingerSec > 0 && t >= CONFIG.fallSec && t < CONFIG.fallSec + lingerSec) tailQ = (t - CONFIG.fallSec) / lingerSec;  // 꼬리: 착지 뒤 남아 있는 시간
+      if (t >= CONFIG.fallSec && t < CONFIG.fallSec + 0.25) pop = 1 + 0.35 * Math.sin((t - CONFIG.fallSec) / 0.25 * Math.PI);  // 착지할 때 살짝 통통
+    }
+    _sp.set(x, y, z);
+    if (S.rad[i] < 0) {  // 이 별이 놓일 지표 높이를 처음 한 번만 잼
+      if (budget-- <= 0) continue;
+      _sr.set(_st.copy(_sp).multiplyScalar(CONFIG.earthRadius * 1.5).applyAxisAngle(SPIN_AXIS, earthSpin), _cp.copy(_sp).negate().applyAxisAngle(SPIN_AXIS, earthSpin));
+      const h = _sr.intersectObjects(earthMeshes, false)[0];
+      S.rad[i] = h ? h.point.length() : CONFIG.earthRadius;
+    }
+    const sc = S.size[i] * CONFIG.starScale * boost * pop;
+    const mat4 = composeStar(_sp, S.rad[i] + sc * 0.45 + fall, S.yaw[i], sc);
+    const K = S.kinds[S.cls[i]];
+    K.idOf[K.n] = i;  // 이 종류의 n번째 별 = 운석 i (클릭 판정용)
+    for (const p of K.parts) p.setMatrixAt(K.n, mat4);
+    K.n++;
+    if (S.wars && CONFIG.tail.on && (tailLen > 0.05 || tailQ >= 0) && nw < WARSMAX - 40) {  // 꼬리: 별 위(하늘 방향)로 도형 n개를 줄줄이
+      const WK = S.warsKinds[S.cls[i]], A = S.wars.geometry.attributes, nD = WK.n, hs = (i * 0.6180339) % 1, NP = WK.parts.length;
+      const Lf = Math.min(S.rb * sc * (tailQ >= 0 ? 11 : tailLen), CONFIG.fallHeight * 0.7) * CONFIG.tail.length;
+      const d0 = (0.25 + S.rb * sc * 1.2) * CONFIG.tail.size * WK.size, base = S.rad[i] + sc * 0.45 + fall;
+      _wp.set(_sp.z, 0, -_sp.x); const wl = _wp.length(); if (wl < 1e-3) _wp.set(1, 0, 0); else _wp.divideScalar(wl);
+      _wq.crossVectors(_sp, _wp);
+      const put = (s, sz, sw, sw2, f, l, sh, rot) => {  // 도형 하나: s = 꼬리 위의 위치(0~1), sw/sw2 = 옆으로 벗어난 정도
+        let vis = 1; if (tailQ >= 0) vis = Math.min(1, Math.max(0, ((1 - 0.5 * s) - tailQ) / 0.18));  // 위쪽 도형이 먼저 사라짐
+        if (vis <= 0) return;
+        const z = sz * vis, off = s * Lf * (1 + (tailQ >= 0 ? 0.3 * tailQ : 0));
+        _bm.compose(_bp.copy(_sp).multiplyScalar(base + off).addScaledVector(_wp, sw).addScaledVector(_wq, sw2), _bq, _bs.set(z, z, z));
+        S.wars.setMatrixAt(nw, _bm);
+        A.aFill.setXYZ(nw, f.r, f.g, f.b); A.aLine.setXYZ(nw, l.r, l.g, l.b); A.aShape.setX(nw, sh); A.aRot.setX(nw, rot); nw++;
+      };
+      for (let k = 0; k < nD; k++) {
+        const s = (k + 0.6) / nD, P = WK.parts[(k + (i % 3)) % NP], sway = Math.sin(S.T * 2.6 + k * 1.2 + hs * 6.28) * d0 * 0.45 * s;
+        put(s, d0 * (1 - 0.45 * s), sway, 0, P.f, P.l, P.s, P.s === 1 ? hs * 6.28 + S.T * (k % 2 ? 0.5 : -0.5) : P.s === 3 ? hs * 0.5 + S.T * (k % 2 ? 1.2 : -1.2) : 0);
+      }
+      if (nw < WARSMAX * 0.7) for (let k = 0; k < WK.dots; k++) {  // 꼬리 둘레에 흩뿌리는 작은 점들 (도형 자리가 모자라면 생략)
+        const h1 = Math.sin((i * 31 + k) * 12.9898) * 43758.5453, h2 = Math.sin((i * 17 + k) * 78.233) * 12543.131, h3 = Math.sin((i * 7 + k) * 39.346) * 9871.12;
+        const a = h1 - Math.floor(h1), b = h2 - Math.floor(h2), c = h3 - Math.floor(h3), col = WK.dotCols[(k + i) % WK.dotCols.length];
+        put(0.08 + 0.92 * a, d0 * (0.1 + 0.2 * c), (b - 0.5) * d0 * 2.8, (c - 0.5) * d0 * 2.2, col, col, 0, 0);
+      }
+    }
+    if (S.lab && S.wars && CONFIG.tail.on && (tailLen > 0.05 || tailQ >= 0) && nl < LABMAX) {  // 꼬리 글씨: 꼬리 가운데 옆에 종류 이름
+      const WK = S.warsKinds[S.cls[i]], LBc = CONFIG.tail.label, Lf = Math.min(S.rb * sc * (tailQ >= 0 ? 11 : tailLen), CONFIG.fallHeight * 0.7) * CONFIG.tail.length;
+      const d0 = (0.25 + S.rb * sc * 1.2) * CONFIG.tail.size * WK.size, off = 0.5 * Lf * (1 + (tailQ >= 0 ? 0.3 * tailQ : 0)), r = S.rad[i] + sc * 0.45 + fall + off;
+      _bp.copy(_sp).multiplyScalar(r); const R2 = (LBc.range || 70) ** 2;
+      const al = tailQ >= 0 ? Math.min(1, Math.max(0, (0.75 - tailQ) / 0.18)) : Math.min(1, Math.max(0, (tailLen - 2) / 1.5));
+      if (al > 0 && _bp.distanceToSquared(camera.position) < R2) {
+        const h = Math.min(0.9, Math.max(0.4, d0 * 0.4)) * (LBc.size ?? 1), k = S.cls[i], LA = S.lab.geometry.attributes, U = S.lab.userData;
+        S.lab.setMatrixAt(nl, _bm.compose(_bp, _bq.identity(), _bs.set(h, h, h)));
+        LA.aKind.setX(nl, k); LA.aAlpha.setX(nl, al); LA.aAsp.setX(nl, U.asp[k]); LA.aFx.setX(nl, U.fx[k]); nl++;
+      }
+    }
+    if (K.nc < 1500 && x * up.x + y * up.y + z * up.z > nearCos) K.caster.setMatrixAt(K.nc++, mat4);  // 떨어지는 동안엔 그림자도 같이 커짐
+  }
+  for (const K of S.kinds) {
+    for (const p of K.parts) { p.count = K.n; p.instanceMatrix.needsUpdate = true; }
+    K.caster.count = K.nc; K.caster.instanceMatrix.needsUpdate = true;
+  }
+  if (S.lab) { const g = S.lab.geometry.attributes; S.lab.count = nl; S.lab.instanceMatrix.needsUpdate = true; for (const k of ['aKind', 'aAlpha', 'aAsp', 'aFx']) g[k].needsUpdate = true; }
+  if (S.wars) { const g = S.wars.geometry.attributes; S.wars.count = nw; S.wars.instanceMatrix.needsUpdate = true; for (const k of ['aFill', 'aLine', 'aShape', 'aRot']) g[k].needsUpdate = true; }
+}
+
+// 캐릭터
+const player = new THREE.Group();  // 위치·회전은 이 그룹이 담당
+scene.add(player);
+let mixer = null;
+const FRIEND = { src: null, clip: null }; 
+const act = {};  // idle / walk / run 액션
+const speeds = { walk: CONFIG.walkSpeed, run: CONFIG.runSpeed };  // 발 모션과 딱 맞는 기준 이동 속도 (로딩 후 모션에서 자동 측정)
+const weight = { idle: 1, walk: 0, run: 0 };
+
+// 클립 끝 포즈가 시작 포즈와 안 맞으면(루프 이음새에서 튐) 시작 포즈와 가장 비슷한
+function trimToLoop(clip) {
+  const quats = clip.tracks.filter(t => t.getValueSize() === 4 && t.times.length > 3);
+  if (!quats.length) return;
+  const n = quats[0].times.length;
+  const q = quats.filter(t => t.times.length === n);
+  const dist = f => {  // 프레임 f 와 프레임 0 의 포즈 차이 (회전 전체 합)
+    let d = 0;
+    for (const t of q) {
+      const v = t.values; let dot = 0;
+      for (let k = 0; k < 4; k++) dot += v[f * 4 + k] * v[k];
+      d += 1 - Math.min(1, Math.abs(dot));
+    }
+    return d;
+  };
+  if (dist(n - 1) < 0.02) return;  // 이미 깔끔하게 이어지는 클립
+  let best = -1, bd = Infinity;
+  for (let f = Math.floor(n * 0.3); f < n; f++) { const d = dist(f); if (d < bd) { bd = d; best = f; } }
+  if (best < 3) return;
+  const keep = best + 1, end = quats[0].times[best];
+  for (const t of clip.tracks) {
+    const len = t.times.length, sz = t.getValueSize();
+    if (len === n) { t.times = t.times.slice(0, keep); t.values = t.values.slice(0, keep * sz); }
+    else if (len === 2) { t.times = Float32Array.from([t.times[0], end]); }
+  }
+  clip.resetDuration();
+}
+
+// 루트 본의 앞 이동을 지워 제자리 모션으로 만들고(이동은 코드가 담당)
+// (클립마다 위치가 다르면 멈출 때 블렌딩되면서 몸이 뒤로 끌려감)
+// → 반환: { clip
+let rootRef = null;
+function makeInPlace(clip, isIdle) {
+  const c = clip.clone();
+  if (!isIdle) trimToLoop(c);  // 속도 계산 전에 먼저 한 사이클로 자름
+  let speed = 0;
+  const ax = CONFIG.rootAxis, lx = ax === 0 ? 2 : 0;  // 앞축 / 옆축
+  // three.js 로더는 노드 이름에서 '.'을 지우므로 같은 규칙으로 맞춰 비교
+  const rootTrack = THREE.PropertyBinding.sanitizeNodeName(CONFIG.rootBone) + '.position';
+  let matched = false;
+  for (const t of c.tracks) {
+    if (t.name !== rootTrack) continue;
+    matched = true;
+    const v = t.values, n = t.times.length;
+    const dur = t.times[n - 1] - t.times[0];
+    if (dur > 0) speed = Math.abs(v[(n - 1) * 3 + ax] - v[ax]) / dur;
+    let mean = 0;
+    for (let i = 0; i < n; i++) mean += v[i * 3 + lx];
+    mean /= n;
+    if (isIdle) { rootRef = { fwd: v[ax], side: mean }; continue; }  // idle은 그대로 둠
+    const ref = rootRef || { fwd: v[ax], side: mean };
+    for (let i = 0; i < v.length; i += 3) {
+      v[i + ax] = ref.fwd;  // 앞 이동 제거 + idle과 같은 위치로
+      v[i + lx] += ref.side - mean;  // 좌우 쏠림도 idle 기준으로 맞춤
+    }
+  }
+  if (!matched) console.warn(`루트 트랙 "${rootTrack}" 를 못 찾음. 위치 트랙들:`,
+    c.tracks.filter(t => t.name.endsWith('.position')).map(t => t.name));
+  return { clip: c, speed };
+}
+
+const loader = new GLTFLoader();
+const UFO_GLB = { g: null };
+const optional = (p, what) => p.catch(e => { console.warn(what + ' 를 못 불러왔어요 (건너뜀):', e); return null; });
+if (CONFIG.ending?.ufo?.url) optional(new GLTFLoader().loadAsync(CONFIG.ending.ufo.url), CONFIG.ending.ufo.url).then(g => { UFO_GLB.g = g; });  // 내 UFO 모델을 미리 불러옴
+Promise.all([
+  loader.loadAsync(CONFIG.modelUrl), loader.loadAsync(CONFIG.earthUrl),
+  optional(loader.loadAsync(CONFIG.starUrl), 'star0.glb'),
+  optional(fetch(CONFIG.meteoriteUrl).then(r => r.json()), 'meteorites.json'),
+  Promise.all(KIND_NAMES.map(nm => CONFIG.meteorTypes?.[nm]?.url ? optional(loader.loadAsync(CONFIG.meteorTypes[nm].url), CONFIG.meteorTypes[nm].url) : null)),
+]).then(([gltf, earthGltf, starGltf, metData, typeList]) => {
+  setupEarth(earthGltf); addExtraLand();
+  if (starGltf && metData) setupMeteorites(starGltf, metData, Object.fromEntries(KIND_NAMES.map((nm, k) => [nm, typeList[k]]).filter(x => x[1])));
+  const model = gltf.scene;
+  model.traverse(o => { if (o.isMesh) o.frustumCulled = false; });
+  model.traverse(o => { if (o.isMesh) { o.userData.isCharacter = true; o.userData.noMip = true; o.castShadow = true; } });
+  cartoonShading(model);  // 금속 재질은 원래 의도한 대로 조명을 받음
+
+  // 높이 기준 자동 스케일 + 발을 바닥(0)에 맞추기
+  model.updateMatrixWorld(true);
+  let box = new THREE.Box3().setFromObject(model, true);
+  const size = box.getSize(new THREE.Vector3());
+  model.scale.multiplyScalar(CONFIG.height / (size.y || 1));
+  model.updateMatrixWorld(true);
+  box = new THREE.Box3().setFromObject(model, true);
+  const center = box.getCenter(new THREE.Vector3());
+  model.position.set(-center.x, -box.min.y, -center.z);
+  player.add(model); FRIEND.src = model; FRIEND.clip = (c => c ? makeInPlace(c, true).clip : null)(gltf.animations.find(a => a.name === CONFIG.clips.idle));
+
+  // 액션 연결
+  mixer = new THREE.AnimationMixer(model);
+  for (const [key, name] of Object.entries(CONFIG.clips)) {
+    const clip = gltf.animations.find(a => a.name === name);
+    if (!clip) { console.warn(`액션 "${name}" 없음. 사용 가능:`, gltf.animations.map(a => a.name)); continue; }
+    const { clip: inPlace, speed } = makeInPlace(clip, key === 'idle');
+    act[key] = mixer.clipAction(inPlace);
+    if (speed > 0 && key !== 'idle') speeds[key] = speed * model.scale.x;  // 모션이 원래 이동하던 속도 (모델 스케일 반영)
+    act[key].play();
+    act[key].setEffectiveWeight(weight[key]);
+  }
+
+  const el = document.getElementById('loading');
+  el.style.opacity = 0; el.style.pointerEvents = 'none'; setTimeout(() => el.remove(), 700);  // 사라지는 동안 클릭 막지 않기
+  ready = true; startBtn.disabled = false; bgmStart();  // 로딩이 끝나 타이틀이 보이면 인사
+}).catch(err => {
+  console.error(err);
+  document.getElementById('loading').innerHTML =
+    '모델을 불러오지 못했어요. (action.glb, earth.glb 둘 다 필요해요)<br>파일을 더블클릭으로 열지 말고 로컬 서버로 실행해 주세요.<br>' +
+    '<code>python3 -m http.server</code> → <code>localhost:8000</code>';
+});
+
+// 타이틀 화면
+
+// 타이틀 카메라: 캐릭터를 화면 왼쪽 아래에 크게 보여줌 (화면 대비 비율로 지정)
+const TITLE = { charX: 0.22, charY: 0.72, charScreenH: 0.45,
+                faceDeg: 40 };  // 캐릭터가 오른쪽(타이틀 쪽)을 보는 각도: 0=정면, 90=완전 옆모습
+function titleCamera() {
+  const aspect = innerWidth / innerHeight, tf = 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+  const visH = CONFIG.height / TITLE.charScreenH;  // 캐릭터 위치의 화면 세로 길이(월드 단위)
+  const dist = visH / tf;
+  if (TS?.on) {  // 지구는 원점에 둠
+    const D = CONFIG.earthRadius * 2 / (TS.earthScreenH * tf), cy = (TS.earthY - 0.5) * tf * D, yc = cy + (0.5 - TITLE.charY) * visH;
+    return { pos: new THREE.Vector3(0, cy, D), look: new THREE.Vector3(0, cy, 0),
+             char: new THREE.Vector3((TITLE.charX - 0.5) * visH * aspect, yc - CONFIG.height / 2, D - dist) };
+  }
+  const cy = CONFIG.height * 0.5 + (TITLE.charY - 0.5) * visH;
+  const cx = (0.5 - TITLE.charX) * visH * aspect;
+  return { pos: new THREE.Vector3(cx, cy, dist), look: new THREE.Vector3(cx, cy, 0) };
+}
+let titleGround = 0;
+function titleWalkStep(dt) {  // 캐릭터를 지구 꼭대기 근처 땅 위에 세우고(발이 땅 높이를 따라가)
+  const W = TS.walk, R = CONFIG.earthRadius, k = W.height * (R * 2 / TS.earthScreenH) / CONFIG.height, th = THREE.MathUtils.degToRad(W.angle);
+  _a.set(Math.sin(th), Math.cos(th), 0);
+  ray.set(_b.copy(_a).multiplyScalar(R * 1.5), _c.copy(_a).negate());
+  const hit = ray.intersectObjects(earthMeshes, false)[0], g = hit ? hit.point.length() : R;
+  titleGround = titleGround ? titleGround + (g - titleGround) * damp(20, dt) : g;
+  player.position.copy(_a).multiplyScalar(titleGround); player.scale.setScalar(k);
+  player.quaternion.setFromAxisAngle(AXIS_Z, -th).multiply(_q.setFromAxisAngle(AXIS_Y, THREE.MathUtils.degToRad(W.face ?? 70)));
+  earthSpin += speeds.walk * CONFIG.walkBoost * k / R * dt;  // 발이 미끄러지지 않는 속도
+}
+function applySpin() {  // 지구와 지구 위 운석(별·꼬리)을 같은 각도로 돌림
+  planet.rotation[SPIN_KEY] = earthSpin; planet.updateMatrixWorld(true);
+  const S = stars; if (!S) return;
+  for (const o of [...S.pickMeshes, ...S.kinds.map(K => K.caster), S.wars, S.lab]) if (o) o.rotation[SPIN_KEY] = earthSpin;
+}
+
+// ── PRESS START 버튼을 코드로 그림
+{ const SB = CONFIG.titleText?.arcade?.start, AR = CONFIG.titleText?.arcade;
+  if (SB?.on && AR?.on) {
+    const NS = 'http://www.w3.org/2000/svg', el = (n, at = {}, kids = []) => { const e = document.createElementNS(NS, n); for (const k in at) e.setAttribute(k, at[k]); kids.forEach(c => e.appendChild(c)); return e; };
+    const fam = UIFONT.replace(/"/g, "'");
+    (document.fonts?.load ? document.fonts.load(`700 100px ${UIFONT}`, 'PRESS START').catch(() => 0) : Promise.resolve()).then(() => {
+      const F = 100, cx = document.createElement('canvas').getContext('2d'); cx.font = `700 ${F}px ${fam}`;
+      const svg = el('svg', { class: 'sb', xmlns: NS }), gr = el('linearGradient', { id: 'sbg', x1: 0, y1: 0, x2: 0, y2: 1 });
+      SB.fill.forEach((c, k) => gr.appendChild(el('stop', { offset: (k / (SB.fill.length - 1)).toFixed(2), 'stop-color': c }))); svg.appendChild(el('defs', {}, [gr]));
+      const g = el('g', { class: 'sbi' }), sk = el('g', { transform: 'skewX(-9)' }); g.appendChild(sk); svg.appendChild(g);
+      const TRI = 70, gap = 26, txt = SB.text, tw = cx.measureText(txt).width - txt.length * F * .04, base = F * .8, totW = TRI + gap + tw;
+      const STK = SB.style === 'sticker', RED = SB.red || '#F23C25';  // style 'sticker' = 빨강 글씨 + 두꺼운 흰 테두리 + 바깥 빨강 테두리
+      const layer = (mk, tri) => (STK ? [[RED, F * .34], ['#FFFFFF', F * .02]] : [[AR.edge, F * (SB.ink === false ? .13 : .2)], ...(SB.ink === false ? [] : [[AR.ink, F * .105]]), ['url(#sbg)', F * .03]]).forEach(([c, w, ring]) => mk(c, w, ring));
+      const tg = el('g', { class: 'sbt' });  // ▶ 모양 화살표 (살짝 앞뒤로 움직임)
+      layer((c, w, ring) => tg.appendChild(el('polygon', { points: `0,${base - 62} ${TRI},${base - 31} 0,${base}`, fill: ring ? 'none' : c, stroke: c, 'stroke-width': w, 'stroke-linejoin': 'round' })), true);
+      sk.appendChild(tg);
+      layer((c, w) => { const t = el('text', { x: TRI + gap, y: base, 'font-family': fam, 'font-weight': 700, 'font-size': F, 'letter-spacing': -F * .04, fill: c, stroke: c, 'stroke-width': w, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }); t.textContent = txt; sk.appendChild(t); });
+      svg.setAttribute('viewBox', `-30 -25 ${(totW + 70).toFixed(0)} ${F + 50}`);
+      p3ify(svg); startBtn.appendChild(svg);
+    });
+  } }
+
+{ const TT = CONFIG.titleText, ui = document.getElementById('title-ui');  // 시작 화면 제목: 글자마다 통통 튀어 들어오고 둥실둥실
+  if (TT?.on && ui) {
+    const t = document.createElement('div'); t.id = 'title-text'; t.setAttribute('aria-label', TT.text);
+    t.style.cssText = `top:${TT.y ?? 31}%;font-family:${UIFONT};font-size:min(${TT.size ?? 13.2}vw,${(TT.size ?? 13.2) * 2}vh);color:${TT.color || UIC}`;
+    const AR = TT.arcade;
+    if (AR?.on) {
+      t.classList.add('ar'); t.style.fontSize = '16px'; t.style.width = `min(${AR.width ?? 60}vw,${(AR.width ?? 60) * 2}vh)`;
+      const NS = 'http://www.w3.org/2000/svg', el = (n, at = {}, kids = []) => { const e = document.createElementNS(NS, n); for (const k in at) e.setAttribute(k, at[k]); kids.forEach(c => e.appendChild(c)); return e; };
+      { const st = document.createElement('style'); st.textContent = `@font-face{font-family:'HelveticaLight';font-weight:300;src:url('${CONFIG.tail?.label?.file || './Helvetica-Light.ttf'}')}`; document.head.appendChild(st); }  // 작은 글씨용 얇은 폰트
+      const build = () => {
+        t.textContent = '';
+        const F = 170, fam = UIFONT.replace(/"/g, "'"), cx = document.createElement('canvas').getContext('2d'); cx.font = `700 100px ${fam}`;
+        const svg = el('svg', { xmlns: NS }), defs = el('defs'), gr = el('linearGradient', { id: 'arg', x1: 0, y1: 0, x2: 1, y2: 1 });
+        AR.fill.forEach((c, k) => gr.appendChild(el('stop', { offset: (k / (AR.fill.length - 1)).toFixed(2), 'stop-color': c }))); defs.appendChild(gr); svg.appendChild(defs);
+        const rows = [{ s: [1, .9, 1.06, .88, 1, .94, .84, 1.06, .9], dy: [0, 7, -4, 9, -2, 6, 11, -6, 4], r: [-3, 2, -2, 3, -1, 2, -4, 3, -2], f: F },
+                      { s: [1, 1.04], dy: [0, -6], r: [-4, 3], f: F * 1.3 }];
+        let n = 0, maxX = 0, y = 0, x2 = 0, rowInfo = [];
+        const gSkew = el('g', { transform: 'skewX(-9)' }); svg.appendChild(gSkew);
+        AR.lines.forEach((txt, ri) => {
+          const R = rows[ri] || rows[1], f = R.f, base = y + f * 0.86; let x = ri ? x2 : 0, first = x;
+          [...txt].forEach((ch, k) => {
+            const sc = R.s[k % R.s.length] ?? 1, w = cx.measureText(ch).width * f / 100 * sc, g = el('g', { class: 'al', style: `--i:${n++}` });
+            const inner = el('g', { transform: `translate(${x.toFixed(1)} ${(base + (R.dy[k % R.dy.length] || 0)).toFixed(1)}) rotate(${R.r[k % R.r.length] || 0} ${(w / 2).toFixed(1)} ${(-f * .3).toFixed(1)}) scale(${sc})` });
+            const T = (at) => { const e = el('text', Object.assign({ 'font-family': fam, 'font-weight': 700, 'font-size': f, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }, at)); e.textContent = ch; return e; };
+            inner.append(T({ fill: AR.edge, stroke: AR.edge, 'stroke-width': f * .21 }), T({ fill: AR.ink, stroke: AR.ink, 'stroke-width': f * .115 }), T({ fill: 'url(#arg)', stroke: 'url(#arg)', 'stroke-width': f * .035 }));
+            g.appendChild(inner); gSkew.appendChild(g); x += w - f * 0.045;
+          });
+          rowInfo.push({ x0: first, x1: x, base, f }); maxX = Math.max(maxX, x); y = base + f * 0.04;
+          if (ri === 0) x2 = x * 0.44;
+        });
+        const r1 = rowInfo[0], r2 = rowInfo[1] || r1, H = (r2.base + 60);
+        const sticker = g => { svg.appendChild(el('g', { class: 'ab' }, [g])); }; 
+        // 별 모양 스티커 (운석 그림 + 고리): 두 번째 줄 왼쪽 위에 붙임
+        const BD = AR.burstDesign || {}, spike = (rr, r2_, nn, rot = 0) => Array.from({ length: nn * 2 }, (_, k) => { const a = rot + k * Math.PI / nn, r = k % 2 ? r2_ : rr; return (Math.cos(a) * r).toFixed(1) + ',' + (Math.sin(a) * r).toFixed(1); }).join(' ');
+        const anchor = { L: [x2 - 105, r2.base - r2.f * .52], R: [r2.x1, r2.base - r2.f * .3] };  // 폭탄을 붙이는 기준 자리: L = ET 왼쪽 / R = ET 오른쪽
+        // 폭탄 스티커 하나에 운석 하나
+        t.style.setProperty('--rk', (BD.rockSwing ?? 18) + 'deg'); t.style.setProperty('--ps', BD.pulse ?? 1.14); t.style.setProperty('--pr', (BD.pulseTurn ?? 6) + 'deg');  // 폭탄·운석 움직임 세기
+        // 폭탄 스티커 하나에 운석 하나
+        (AR.bursts || []).forEach((B, i) => {
+          const sc = B.size || 1, [ax, ay] = anchor[B.at] || anchor.L, sp = v => `animation-duration:${Math.abs(v || 12)}s;animation-direction:${(v || 1) < 0 ? 'reverse' : 'normal'}`, bw = (AR.burstStroke ?? 7) / sc;
+          sticker(el('g', { transform: `translate(${(ax + (B.dx || 0)).toFixed(0)} ${(ay + (B.dy || 0)).toFixed(0)}) rotate(${B.rot || 0}) scale(${sc})` }, [
+            el('g', { class: 'bsp', style: sp(B.spin) }, [el('polygon', { points: spike(BD.outer ?? 104, BD.dip ?? 62, BD.spikes ?? 13, BD.twist1 ?? 0), fill: B.color || AR.burst, stroke: B.line || AR.ink, 'stroke-width': bw, 'stroke-linejoin': 'round' })]),
+            el('g', { class: 'bsp', style: sp(B.spin2 ?? -(B.spin || 12) * 0.55) }, [el('polygon', { points: spike(BD.coreOuter ?? 78, BD.coreDip ?? 50, BD.spikes ?? 13, BD.twist2 ?? .12), fill: B.core || BD.coreColor || '#FFF000', stroke: B.coreLine || B.line || AR.ink, 'stroke-width': (BD.coreStroke ?? AR.burstStroke ?? 7) / sc, 'stroke-linejoin': 'round' })]),
+            el('g', { class: 'brk', style: `animation-delay:${-i * .37}s` }, [el('image', { class: 'tma', 'data-k': B.rock ?? 0, 'data-v': 3 + i * 4, x: -(BD.rock ?? 76) / 2, y: -(BD.rock ?? 76) / 2, width: BD.rock ?? 76, height: BD.rock ?? 76, style: 'image-rendering:pixelated' })]) ]));
+        });
+        if (AR.small) AR.small.split('\n').forEach((l, k) => { const q = el('text', { x: r1.x1 + 46, y: 40 + k * 34, 'font-size': 28, fill: AR.smallColor || '#ACACAC', 'font-family': "'HelveticaLight','Helvetica Neue',Helvetica,sans-serif", 'font-weight': 300 }); q.textContent = l; svg.appendChild(q); });
+        svg.setAttribute('viewBox', `-40 -50 ${(maxX + 200).toFixed(0)} ${(H + 70).toFixed(0)}`); svg.setAttribute('width', '100%');
+        p3ify(svg); t.appendChild(svg);
+        window._fillTM = (kinds, rr) => fillTitleMeteors(t, kinds, rr); if (window._tmKinds) window._fillTM(...window._tmKinds);
+      };
+      t.style.visibility = 'hidden'; (document.fonts?.load ? document.fonts.load(`700 100px ${UIFONT}`, 'METEORITE').catch(() => 0) : Promise.resolve()).then(() => { build(); t.style.visibility = ''; });
+    }
+    ui.appendChild(t);
+  } }
+{ const DC = TS?.deco, ui = document.getElementById('title-ui');
+  if (DC?.on && ui) {
+    const box = document.createElement('div'); box.id = 'title-deco';
+    const KT = CONFIG.tail.kinds || {}, cols = Object.values(KT).flatMap(k => k.colors || []), RG = CONFIG.tail.ring || '#CFCDE0';
+    const pal = Object.values(KT).map(k => k.colors?.[0]).filter(Boolean), kz = Math.min(1.5, Math.max(.7, innerWidth / 1210));
+    // 둥근 점들을 지구를 둘러싼 두 겹의 호(궤도) 위에 일정한 간격·크기 순서로 놓음
+    if (DC.confetti > 0) [{ r: 80, step: 12, off: 0, skip: 27, z: [24, 14] }, { r: 98, step: 12, off: 6, skip: 36, z: [16, 28] }].forEach((A, ai) => {
+      let n = 0;
+      for (let a = -78 + A.off; a <= 78; a += A.step, n++) {
+        if (Math.abs(a) < A.skip) continue;
+        const px = 50 + A.r * Math.sin(a * Math.PI / 180) * innerHeight / innerWidth, py = 114 - A.r * Math.cos(a * Math.PI / 180);
+        if (px < 3 || px > 97 || py < 6 || py > 94) continue;
+        if (px > 24 && px < 42 && py > 36 && py < 76) continue;  // 캐릭터 자리는 비움
+        const z = A.z[n % 2] * kz, d = document.createElement('div');
+        d.className = 'cf'; d.style.cssText = `left:${px.toFixed(1)}%;top:${py.toFixed(1)}%;width:${z.toFixed(1)}px;height:${z.toFixed(1)}px;background:${pal[(n + ai * 2) % pal.length] || '#43F1FC'};outline:${(z * .18).toFixed(2)}px solid ${RG};outline-offset:${(z * .23).toFixed(2)}px;animation-duration:${(3.4 + (n % 3) * .6).toFixed(1)}s;animation-delay:${(-(n % 5) * .8).toFixed(1)}s`;
+        box.appendChild(d);
+      }
+    });
+    ui.insertBefore(box, ui.firstChild);
+  } }
+let yearBg = null;
+// 연도 숫자 배경: 카메라를 감싼 큰 구를 가로 줄(위도 띠)로 나눠 줄마다 연도 숫자를
+// 숫자는 데이터의 첫 해
+function setYearBg() {
+  const C = CONFIG.yearBg; scene.background = new THREE.Color(C.bg);
+  if (!C.fontFile && CONFIG.uiFont?.file && C.font === CONFIG.uiFont.family) { /* 위에서 불러온 폰트 그대로 사용 */ }
+  else if (C.fontFile) { const st = document.createElement('style'); st.textContent = `@font-face{font-family:'${C.font}';src:url('${C.fontFile}')}`; document.head.appendChild(st); }
+  else { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=' + C.font.replace(/ /g, '+') + ':wght@' + C.weight + '&display=swap'; document.head.appendChild(l); }
+  const go = () => buildYearBg();
+  (document.fonts?.load ? document.fonts.load(`${C.weight} 100px "${C.font}"`, '0123456789').catch(() => 0) : Promise.resolve()).then(go);  // 폰트가 불러와진 뒤에 숫자를 그림
+}
+function buildYearBg() {
+  const C = CONFIG.yearBg, S = stars, a = S?.y0 ?? 860, b = S?.y1 ?? 2013, total = C.rows * C.perRow;
+  scene.background = new THREE.Color(C.bg);
+  yearBg = { group: new THREE.Group(), bands: [] };
+  const W = 4096, cell = W / C.perRow, th0 = 15, th1 = 165, step = (th1 - th0) / C.rows, H = Math.max(32, Math.round(step * W / 360));  // 줄 높이(H)는 구 위의 실제 비율에 맞춰서 숫자가 안 찌그러지게 함
+  for (let r = 0; r < C.rows; r++) {
+    const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    const g = cv.getContext('2d');
+    g.fillStyle = C.bg; g.fillRect(0, 0, W, H);
+    g.font = `${C.weight} 100px '${C.font}', sans-serif`; g.fillStyle = C.color; g.textAlign = 'center'; g.textBaseline = 'middle';
+    const fpx = Math.floor(Math.min(H * C.fill, 100 * cell * 0.86 / g.measureText('8888').width)); g.font = `${C.weight} ${fpx}px '${C.font}', sans-serif`;
+    for (let k = 0; k < C.perRow; k++) g.fillText(String(Math.round(a + (r * C.perRow + k) * (b - a) / (total - 1))), cell * (k + 0.5), H * 0.54);
+    const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; pixelTex(tex);
+    tex.wrapS = THREE.RepeatWrapping; tex.repeat.set(-1, 1);
+    const m = new THREE.Mesh(new THREE.SphereGeometry(340, 96, 6, 0, Math.PI * 2, THREE.MathUtils.degToRad(th0 + r * step), THREE.MathUtils.degToRad(step)),
+      new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide, depthWrite: false, toneMapped: false, fog: false }));
+    m.renderOrder = -1; m.frustumCulled = false;
+    yearBg.group.add(m); yearBg.bands.push({ tex, dir: r % 2 ? 1 : -1, k: 1 + 0.18 * (r % 3) });  // 줄마다 방향 반대, 속도는 살짝 다르게
+  }
+  scene.add(yearBg.group);
+}
+function setSky() { if (!yearBg) setYearBg(); }
+
+function startGame() {
+  if (state !== 'title' || !ready) return;
+  state = 'starting';
+  auResume(); SOUND.start(); bgmStart();  // 스타트 소리 + 배경음 시작
+  say('start', 'title');            // "Okay, let's go!"
+  fade.style.opacity = 1;  // 하얗게 페이드 아웃
+  if (CONFIG.yearBg?.on) fade.style.background = CONFIG.yearBg.bg;  // 시작할 때 페이드도 배경색으로
+  setTimeout(() => {
+    document.getElementById('title-ui').remove(); hideBubble();
+    setSky();  // 하늘 배경 (사진 or 래디알)
+    earthSpin = 0; applySpin();  // 타이틀에서 돌던 지구를 원래 방향으로
+    planet.visible = blob.visible = true;
+
+    // 시작 지점에 내려놓기
+    surfaceFrame(latLonDir(CONFIG.spawn.lat, CONFIG.spawn.lon, up), frame);
+    groundR = sampleGround() ?? CONFIG.earthRadius;
+    yaw = 0;  // 카메라는 캐릭터 뒤에서 북쪽을 바라봄
+    faceAngle = Math.atan2(-Math.sin(yaw), -Math.cos(yaw)) + CONFIG.facingOffset;  // 화이트아웃 중에 캐릭터 방향 정리
+    player.position.copy(up).multiplyScalar(groundR);
+    // 착륙 연출: 카메라를 지구 밖 높은 곳에서 시작해 캐릭터 뒤로 내려오게 함
+    camPos.set(0, 1.4, 1.6).multiplyScalar(CONFIG.earthRadius * Math.max(1, HS * 0.8)).applyQuaternion(frame).add(player.position);
+    lookPos.set(0, 0, 0);
+    camUp.copy(up);
+    player.scale.setScalar(1);  // (시작 화면에서 키웠던 캐릭터를 원래 크기로)
+    state = 'play'; flyIn = 3;
+    cdShow();  // 오른쪽 아래 소리 CD 버튼
+    if (EC.on) bagEl.style.display = 'block';  // 왼쪽 아래 운석 주머니
+    playTimeline();  // 연도순 운석 낙하 시작
+    fade.style.opacity = 0;  // 다시 서서히 걷힘
+  }, 520);
+}
+startBtn.addEventListener('click', startGame);
+
+// 엔딩: 운석 주머니에 넣기
+const EC = CONFIG.ending || {};
+const bag = { n: 0, kinds: [], ids: [] };  // 주머니: 모은 개수 / 모은 운석 종류들
+let ending = null;  // 엔딩이 재생 중이면 { t
+const allDone = () => !!stars && !stars.playing && stars.T >= 0 && state === 'play';
+const NSX = 'http://www.w3.org/2000/svg';
+const svgEl = (n, at = {}, kids = []) => { const e = document.createElementNS(NSX, n); for (const k in at) e.setAttribute(k, at[k]); kids.forEach(c => e.appendChild(c)); return e; };
+const _meas = document.createElement('canvas').getContext('2d');
+// 스티커/아케이드 글씨(SVG)
+function popText(text, o = {}) {
+  const F = 100, fam = UIFONT.replace(/"/g, "'"), mode = o.mode || 'sticker', RED = o.red || EC.red || '#F23C25', id = 'pt' + Math.random().toString(36).slice(2, 7);
+  _meas.font = `700 ${F}px ${fam}`; const w = _meas.measureText(text).width - text.length * F * .04, base = F * .82;
+  const svg = svgEl('svg', { xmlns: NSX, viewBox: `-30 -20 ${(w + 60).toFixed(0)} ${F + 50}`, class: o.cls || '' }), sk = svgEl('g', { transform: 'skewX(-9)' });
+  const mk = (at) => sk.appendChild(svgEl('text', Object.assign({ x: 0, y: base, 'font-family': fam, 'font-size': F, 'font-weight': 700, 'letter-spacing': -F * .04, 'stroke-linejoin': 'round', 'paint-order': 'stroke' }, at), [document.createTextNode(text)]));
+  if (mode === 'arcade') {
+    const gr = svgEl('linearGradient', { id, x1: 0, y1: 0, x2: 0, y2: 1 }); (o.fill || ['#FFF8C4', '#FFD400', '#FF9E00', '#FF4800']).forEach((c, k, a) => gr.appendChild(svgEl('stop', { offset: (k / (a.length - 1)).toFixed(2), 'stop-color': c })));
+    svg.appendChild(svgEl('defs', {}, [gr]));
+    mk({ fill: o.edge || '#00E5FF', stroke: o.edge || '#00E5FF', 'stroke-width': F * (o.edgeW || .3) }); mk({ fill: o.dark || '#2B2B2B', stroke: o.dark || '#2B2B2B', 'stroke-width': F * (o.inkW || .17) }); mk({ fill: `url(#${id})`, stroke: 'none' });
+  } else { mk({ fill: RED, stroke: RED, 'stroke-width': F * .2 }); mk({ fill: '#fff', stroke: '#fff', 'stroke-width': F * .11 }); mk({ fill: o.ink || RED, stroke: o.ink || RED, 'stroke-width': F * .03 }); }
+  svg.appendChild(sk); p3ify(svg); return svg;
+}
+// 결산 별: 뾰족한 10각 별 + 가운데 핑크
+function burstSVG(c1, c2, stroke = '#000') {
+  const n = 10, R = 104, r = 60, pts = Array.from({ length: n * 2 }, (_, k) => { const a = k / (n * 2) * Math.PI * 2 - Math.PI / 2, rr = k % 2 ? r : R; return (Math.cos(a) * rr).toFixed(1) + ',' + (Math.sin(a) * rr).toFixed(1); }).join(' ');
+  const id = 'bg' + Math.random().toString(36).slice(2, 7), s = svgEl('svg', { xmlns: NSX, viewBox: '-112 -112 224 224', style: 'overflow:visible' });
+  const gr = svgEl('radialGradient', { id, cx: 0, cy: 0, r: 100, gradientUnits: 'userSpaceOnUse' }, [svgEl('stop', { offset: 0, 'stop-color': c2 }), svgEl('stop', { offset: .62, 'stop-color': c1 })]);
+  s.append(svgEl('defs', {}, [gr]), svgEl('polygon', { points: pts, fill: `url(#${id})`, stroke, 'stroke-width': 5, 'stroke-linejoin': 'round', class: 'spin' })); p3ify(s); return s;
+}
+// 스티커 효과 CSS
+{ const st = document.createElement('style'); st.textContent = `
+  #bag{position:fixed;left:26px;bottom:18px;width:104px;height:116px;z-index:7;pointer-events:none;display:none;filter:drop-shadow(0 5px 7px rgba(0,0,0,.18))}
+  #bag .cnt{position:absolute;right:-18px;top:-8px;min-width:38px;height:38px;padding:0 6px;box-sizing:border-box;border-radius:20px;background:#F23C25;border:4px solid #fff;color:#fff;font:700 21px/30px ${UIFONT};text-align:center;box-shadow:0 0 0 2px #F23C25}
+  #bag.pop{animation:bagpop .42s cubic-bezier(.2,1.8,.4,1)}
+  @keyframes bagpop{0%{transform:scale(1)}35%{transform:scale(1.28,.82) rotate(-6deg)}70%{transform:scale(.92,1.1) rotate(4deg)}100%{transform:scale(1)}}
+  #steal{position:fixed;left:50%;bottom:36px;width:min(46vw,640px);z-index:7;display:none;background:none;border:0;padding:0;transform:translateX(-50%);pointer-events:auto;animation:stealin .6s cubic-bezier(.2,1.6,.4,1) both}
+  #steal svg{display:block;width:100%;height:auto;overflow:visible;animation:stealpulse 1.1s ease-in-out infinite;transition:filter .15s}
+  #steal:hover svg{filter:brightness(1.08) drop-shadow(0 0 10px rgba(255,255,255,.9));animation-play-state:paused;transform:scale(1.08)}
+  #steal:active svg{transform:scale(.95)}
+  #steal.shake{animation:shk .45s}
+  @keyframes stealin{from{opacity:0;transform:translate(-50%,40px) scale(.4)}to{opacity:1;transform:translate(-50%,0) scale(1)}}
+  @keyframes stealpulse{50%{transform:scale(1.045)}}
+  @keyframes shk{20%{transform:translateX(calc(-50% - 14px))}40%{transform:translateX(calc(-50% + 12px))}60%{transform:translateX(calc(-50% - 8px))}80%{transform:translateX(calc(-50% + 6px))}}
+  #toast{position:fixed;left:50%;bottom:112px;z-index:7;transform:translateX(-50%);pointer-events:none;display:none;white-space:nowrap;text-align:center;font:italic 700 min(4.6vh,3.4vw,44px)/1 ${UIFONT};letter-spacing:-.02em;color:#FF1600;-webkit-text-stroke:.025em currentColor}
+  #toast.on{display:block;animation:toast .5s cubic-bezier(.2,1.6,.4,1) both}
+  @keyframes toast{from{opacity:0;transform:translateX(-50%) translateY(20px) scale(.5)}to{opacity:1;transform:translateX(-50%)}}
+  .flyrock{position:fixed;left:0;top:0;width:64px;height:64px;z-index:9;pointer-events:none;image-rendering:auto}
+  #speed{position:fixed;inset:0;z-index:7;pointer-events:none;opacity:0;background:repeating-conic-gradient(from 0deg at 50% 50%,transparent 0 3.2deg,var(--sl,#2B2B2B) 3.2deg 3.9deg,transparent 3.9deg 7.4deg,var(--sl,#2B2B2B) 7.4deg 7.7deg,transparent 7.7deg 11deg);-webkit-mask-image:radial-gradient(circle at 50% 50%,transparent 22%,#000 72%);mask-image:radial-gradient(circle at 50% 50%,transparent 22%,#000 72%)}
+  #speed.on{animation:spd .09s steps(2) infinite}
+  @keyframes spd{to{transform:rotate(2.6deg) scale(1.04)}}
+  .estk{position:fixed;z-index:8;pointer-events:none;left:0;top:0;width:min(22vw,300px);display:none}
+  .estk svg{display:block;width:100%;height:auto;overflow:visible}
+  .estk.on{display:block;animation:estk .45s cubic-bezier(.2,1.8,.4,1) both}
+  @keyframes estk{from{opacity:0;scale:.2}to{opacity:1;scale:1}}
+  #endcard{position:fixed;inset:0;z-index:11;display:none;flex-direction:column;align-items:center;justify-content:center;gap:0;background:var(--ebg,#fff);opacity:0;transition:opacity .7s;font-family:${UIFONT}}
+  #endcard.on{opacity:1}
+  #endcard .tt{width:min(54vw,780px);animation:apop .8s cubic-bezier(.2,1.6,.4,1) both}
+  #endcard .tt svg{display:block;width:100%;height:auto;overflow:visible}
+  #endcard .cn{position:relative;width:min(30vh,280px);height:min(30vh,280px);margin-top:1vh;display:flex;align-items:center;justify-content:center;animation:apop .8s cubic-bezier(.2,1.6,.4,1) .35s both}
+  #endcard .cn svg.bg{position:absolute;inset:0;width:100%;height:100%}
+  #endcard .cn b{position:relative;font:700 min(9.6vh,92px)/1 ${UIFONT};color:#fff;letter-spacing:-.02em;-webkit-text-stroke:min(1.5vh,13px) #000;paint-order:stroke fill;margin-top:.4vh}
+  #endcard .lb{font:400 min(2.3vh,19px)/1 ${UIFONT};letter-spacing:.01em;color:#000;margin-top:1.4vh;animation:apop .6s ease .6s both}
+  #endcard .rw{display:flex;gap:.5vw;flex-wrap:wrap;justify-content:center;max-width:78vw;min-height:7vh;margin-top:3.2vh}
+  #endcard .rw img{width:min(5.6vh,3.6vw,58px);height:min(5.6vh,3.6vw,58px);object-fit:contain;animation:rock .7s cubic-bezier(.2,1.8,.4,1) both}
+  @keyframes rock{from{opacity:0;transform:translateY(-40px) scale(.2) rotate(-90deg)}to{opacity:1;transform:none}}
+  #endcard .bt{display:flex;gap:4vw;align-items:center;justify-content:center;margin-top:3.6vh}
+  #endcard .pa{background:none;border:0;padding:0;cursor:pointer;pointer-events:auto;font:italic 700 min(5.4vh,3.9vw,56px)/1 ${UIFONT};letter-spacing:-.025em;-webkit-text-stroke:.025em currentColor;white-space:nowrap;animation:apop .7s cubic-bezier(.2,1.6,.4,1) 1.2s both;transition:transform .2s,filter .2s}
+  #endcard .pa.ca{color:var(--bc,#8C8C8C)}#endcard .pa.ag{color:var(--bi,#FF9A90)}
+  #endcard .pa{transition:scale .22s cubic-bezier(.2,1.8,.4,1),rotate .22s cubic-bezier(.2,1.8,.4,1),color .15s,filter .15s}
+  #endcard .pa:hover{scale:1.12;rotate:-3deg}#endcard .pa.ca:hover{color:#1B1B1B}#endcard .pa.ag:hover{color:var(--ba,#FF1600)}#endcard .pa:active{scale:.96}
+  #endcard .spin{transform-origin:0 0;animation:bsp 12s linear infinite}#endcard .cn:hover .spin{animation-duration:2.4s}
+  @keyframes bsp{to{transform:rotate(360deg)}}
+  #endcard .cn b{transition:scale .2s cubic-bezier(.2,1.8,.4,1)}#endcard .cn:hover b{scale:1.14}
+  #endcard .tt{transition:scale .22s cubic-bezier(.2,1.8,.4,1),rotate .22s}#endcard .tt:hover{scale:1.04;rotate:-1deg}
+  #endcard .lb{transition:scale .2s,letter-spacing .25s}#endcard .lb:hover{scale:1.08;letter-spacing:.06em}
+  #endcard .rw img{transition:scale .2s cubic-bezier(.2,1.8,.4,1),rotate .2s}#endcard .rw img:hover{scale:1.35;rotate:12deg!important;filter:drop-shadow(0 3px 4px rgba(0,0,0,.25))}
+
+  #archive{position:fixed;inset:0;z-index:12;color:#111;font-family:${UIFONT};display:none;opacity:0;transition:opacity .4s;overflow:hidden;background:#ECECEC}
+  #archive.on{opacity:1}
+  #archive button{all:unset;cursor:none;font:700 clamp(11px,1.8vh,14px)/1 ${UIFONT};padding:.4em 0;border-bottom:2px solid transparent}
+  #archive button:hover{border-bottom-color:#111}
+  #archive .top{position:absolute;right:3vw;top:2.2vh;z-index:3}
+  #archive .book{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(96vw,172vh);height:min(86vh,56vw);display:flex;background:#fff;box-shadow:0 2px 18px rgba(0,0,0,.18)}
+  #archive .sp{position:absolute;left:50%;top:0;bottom:0;width:26px;margin-left:-13px;background:linear-gradient(90deg,transparent,rgba(0,0,0,.09) 45%,rgba(0,0,0,.16) 50%,rgba(0,0,0,.09) 55%,transparent);pointer-events:none;z-index:2}
+  #archive .pg{flex:0 0 50%;min-width:0;position:relative;box-sizing:border-box;overflow:hidden;display:flex;flex-direction:column}
+  #archive .pg h3{margin:0;font:700 clamp(14px,2.7vh,23px)/1 ${UIFONT}}
+  #archive .L h3{padding:1.6vh 1.6vw;background:#fff;text-transform:uppercase;letter-spacing:.01em}
+  #archive .hero{flex:1;min-height:0;background:#fff;display:flex;align-items:center;justify-content:center;overflow:hidden}
+  #archive .hero canvas{width:100%;height:100%;max-height:100%;aspect-ratio:1;object-fit:contain}
+  #archive .R{padding:1.6vh 1.6vw 4vh 2.6vw}
+  #archive .R h3{text-align:right;margin-bottom:1.6vh}
+  #archive .tx{position:absolute;left:2.6vw;top:6.2vh;width:42%;margin:0;font:400 clamp(10px,1.7vh,14px)/1.45 ${UIFONT}}
+  #archive .tx b{display:block;font:700 clamp(12px,2.1vh,18px)/1.2 ${UIFONT};text-transform:uppercase;margin-bottom:.6vh}
+  #archive .tx span{display:block;opacity:.55;margin-top:1vh;font-size:.85em}
+  #archive .gd{margin-top:22vh;flex:1;min-height:0;display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(3,1fr);gap:1.2vh .9vw}
+  #archive .pl{display:flex;flex-direction:column;min-height:0;position:relative}
+  #archive .pl i{align-self:flex-end;font:600 clamp(8px,1.4vh,11px)/1.4 ${UIFONT};font-style:normal}
+  #archive .pl .fr{flex:1;min-height:0;border:1px solid #393939;display:flex;align-items:center;justify-content:center;background:#fff;box-sizing:border-box}
+  #archive .pl:hover .fr{background:#F4F4F4}
+  #archive .pl.on .fr{border:1px solid #202020}
+  #archive .pl img{max-width:74%;max-height:74%;object-fit:contain}
+  #archive .book{perspective:2600px}
+  #archive .flip{animation:pgflip .35s ease}
+  @keyframes pgflip{from{opacity:0}to{opacity:1}}
+  #archive .pager{position:absolute;left:0;right:0;bottom:1.4vh;display:flex;gap:18px;justify-content:center;align-items:center;font:700 clamp(11px,1.8vh,14px)/1 ${UIFONT}}
+  `; document.head.appendChild(st); }
+// ── 주머니 HUD (보따리 모양 스티커 + 개수)
+const bagEl = document.createElement('div'); bagEl.id = 'bag';
+{ const cnt = document.createElement('div'); cnt.className = 'cnt'; cnt.textContent = '0'; bagEl.appendChild(cnt); bagEl._cnt = cnt; }
+document.body.appendChild(bagEl);
+if (EC.bagUrl) optional(new GLTFLoader().loadAsync(EC.bagUrl), EC.bagUrl).then(g => {  // 주머니를 내 3D 모델(money.glb)로
+  if (!g) return;
+  const W = 104, H = 116, r = new THREE.WebGLRenderer({ antialias: true, alpha: true }); r.setPixelRatio(Math.min(2, devicePixelRatio || 1)); r.setSize(W, H, false); r.setClearColor(0x000000, 0); r.outputColorSpace = THREE.SRGBColorSpace;
+  const el = r.domElement; el.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block';
+  const sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, W / H, .1, 50), grp = new THREE.Group(), holder = new THREE.Group(), m = g.scene.clone(true);
+  m.traverse(o => { if (o.isMesh) o.frustumCulled = false; }); cartoonShading(m); holder.add(m); holder.updateMatrixWorld(true);
+  const bb = new THREE.Box3().setFromObject(holder, true), c = bb.getCenter(new THREE.Vector3()), sz = bb.getSize(new THREE.Vector3()), k = 2 / Math.max(sz.y, sz.x * H / W);
+  m.position.set(-c.x, -c.y, -c.z); holder.scale.setScalar(k); grp.add(holder); sc.add(grp); cam.position.set(0, .12, 1 / Math.tan(THREE.MathUtils.degToRad(15)) * 1.12); cam.lookAt(0, 0, 0);
+  bagEl.insertBefore(el, bagEl._cnt);
+  let t = 0; bagEl._r = dt => { t += dt; grp.rotation.y = Math.sin(t * 1.3) * .55; grp.rotation.z = Math.sin(t * 1.9) * .05; grp.position.y = Math.sin(t * 2.2) * .04; r.render(sc, cam); };
+});
+const bagPop = () => { bagEl.classList.remove('pop'); void bagEl.offsetWidth; bagEl.classList.add('pop'); };
+const bagSet = n => { bag.n = n; bagEl._cnt.textContent = n.toLocaleString('en'); };
+// ── 안내 말풍선(스티커) & 훔치기 버튼
+const toastEl = document.createElement('div'); toastEl.id = 'toast'; document.body.appendChild(toastEl); let toastT = 0;
+function toast(text, ms = 3200) { toastEl.textContent = ''; toastEl.textContent = text; toastEl.classList.remove('on'); void toastEl.offsetWidth; toastEl.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.remove('on'), ms); }
+const stealBtn = document.createElement('button'); stealBtn.id = 'steal'; stealBtn.setAttribute('aria-label', 'Steal meteorites');
+const stealArt = () => { const AR = CONFIG.titleText?.arcade || {}; return popText(EC.allFallen || 'ALL FALLEN! TIME TO STEAL!', { mode: 'arcade', fill: AR.fill, edge: AR.edge, dark: AR.ink }); };  // 버튼 = 타이틀 로고와 같은 스타일
+document.fonts?.load ? document.fonts.load(`700 100px ${UIFONT}`, 'STEAL').catch(() => 0).then(() => stealBtn.appendChild(stealArt())) : stealBtn.appendChild(stealArt());
+document.body.appendChild(stealBtn);
+stealBtn.addEventListener('pointerdown', e => e.stopPropagation());
+stealBtn.addEventListener('click', e => {
+  e.stopPropagation(); if (ending) return;
+  if (bag.n < 1) { stealBtn.classList.remove('shake'); void stealBtn.offsetWidth; stealBtn.classList.add('shake'); toast(EC.needOne || 'PICK ONE UP FIRST!'); SOUND.put(); return; }
+  startEnding();
+});
+let doneShown = false;
+function endingWatch() {  // 매 프레임: 운석이 다 떨어졌는지 보고 버튼·안내를 켬
+  if (!EC.on || ending) return;
+  const d = allDone();
+  detail.classList.toggle('done', d);
+  if (d && !doneShown) { doneShown = true; stealBtn.style.display = 'block'; }
+  if (!d && doneShown) { doneShown = false; stealBtn.style.display = 'none'; }  // R 키로 다시 시작하면 버튼 숨김
+}
+// ── 집은 운석을 주머니에 넣기: 머리 위 운석이 주머니로 포옥 날아가
+function pocketStar() {
+  if (!EC.on || !grab || grab.phase !== 'hold' || heldId < 0) return false;
+  const S = stars, i = heldId, k = S.cls[i];
+  camera.updateMatrixWorld(); heldMesh.updateWorldMatrix(true, false); _lp.setFromMatrixPosition(heldMesh.matrixWorld).project(camera);
+  const sx = (_lp.x * 0.5 + 0.5) * innerWidth, sy = (-_lp.y * 0.5 + 0.5) * innerHeight;
+  S.taken[i] = 1; bag.kinds.push(k); bag.ids.push(i); dropStar(true);
+  const img = new Image(); img.className = 'flyrock'; img.src = S.sprites?.[k] || ''; document.body.appendChild(img);
+  const bx = 26 + 52, by = innerHeight - 18 - 70, dx = bx - sx, dy = by - sy;
+  const an = img.animate([{ transform: `translate(${sx - 32}px,${sy - 32}px) scale(1.1) rotate(0deg)`, offset: 0 }, { transform: `translate(${sx - 32 + dx * .45}px,${sy - 32 + dy * .3 - 90}px) scale(1) rotate(200deg)`, offset: .5 }, { transform: `translate(${bx - 32}px,${by - 32}px) scale(.25) rotate(420deg)`, offset: 1 }], { duration: 620, easing: 'cubic-bezier(.4,0,.6,1)', fill: 'forwards' });
+  an.onfinish = () => { img.remove(); bagSet(bag.n + 1); bagPop(); auTone(700, 1100, .12, 'triangle', .2); };
+  auTone(500, 900, .12, 'triangle', .2);
+  return true;
+}
+// ── UFO 엔딩 (3D) ───────────────────────────────────
+const E3 = {}, _hsl = {};
+function buildEnding3D() {
+  const U = EC.ufo || {}, root = E3.root = new THREE.Group(); root.visible = false; scene.add(root);
+  const mat = (c, o = {}) => new THREE.MeshBasicMaterial(Object.assign({ color: c, toneMapped: false }, o));
+  const ufo = E3.ufo = new THREE.Group(), tilt = E3.tilt = new THREE.Group(); ufo.add(tilt); root.add(ufo);
+  // ── 내 UFO 모델(UFO.glb): 가운데로 옮기고 가로 폭을 맞춘 뒤 붙임
+  let glb = null;
+  if (UFO_GLB.g) {
+    const m = UFO_GLB.g.scene.clone(true), holder = new THREE.Group(), glass = [];
+    m.traverse(o => { if (!o.isMesh) return; o.frustumCulled = false;
+      const conv = x => { if (x.transmission > 0 || (x.transparent && x.opacity < 1)) { const n = new THREE.MeshBasicMaterial({ color: x.color, transparent: true, opacity: U.glassAlpha ?? .3, depthWrite: false, toneMapped: false, side: THREE.DoubleSide }); n.userData.isGlass = o.userData.glass = true; return n; } return x; };
+      o.material = Array.isArray(o.material) ? o.material.map(conv) : conv(o.material); });
+    cartoonShading(m); holder.add(m); holder.updateMatrixWorld(true);
+    let bb = new THREE.Box3().setFromObject(holder, true); const k = (U.width ?? 9) / Math.max(bb.max.x - bb.min.x, bb.max.z - bb.min.z); m.scale.multiplyScalar(k); holder.updateMatrixWorld(true);
+    bb = new THREE.Box3().setFromObject(holder, true); const c = bb.getCenter(new THREE.Vector3()); m.position.set(-c.x, -c.y, -c.z); holder.updateMatrixWorld(true);  // 모델 한가운데가 원점
+    const gb = new THREE.Box3(), gv = new THREE.Vector3(); m.updateMatrixWorld(true);  // 유리 부분의 높이 범위: 유리 재질에 속한 꼭짓점만 모아서 재
+    m.traverse(o => { if (o.isMesh && o.userData.glass && !Array.isArray(o.material)) gb.expandByObject(o); });  // (유리가 따로 떨어진 메시일 때)
+    m.traverse(o => { if (!o.isMesh || !Array.isArray(o.material)) return; const P = o.geometry.attributes.position, I = o.geometry.index;
+      o.geometry.groups.forEach(gr => { if (!o.material[gr.materialIndex]?.userData?.isGlass) return; for (let q = gr.start; q < gr.start + gr.count; q++) gb.expandByPoint(gv.fromBufferAttribute(P, I ? I.getX(q) : q).applyMatrix4(o.matrixWorld)); }); });
+    const hb = new THREE.Box3().setFromObject(holder, true);
+    tilt.add(holder); glb = { bottom: hb.min.y, glassTop: gb.isEmpty() ? hb.max.y : gb.max.y, glassBase: gb.isEmpty() ? hb.max.y - 1 : gb.min.y };
+    E3.bt = glb.bottom + .35;  // 광선이 시작하는 높이 (접시 바닥)
+  } else { E3.bt = -.9; console.warn('UFO.glb 를 못 불러왔어요'); }
+  E3.friend = null;  // 돔 속에 같은 행성 친구
+  if (FRIEND.src) {
+    const sk = new THREE.Color(U.friendSkin || '#FF4A4D'), skH = {}; sk.getHSL(skH, THREE.SRGBColorSpace);  // 피부색: 원래 캐릭터의 민트색 피부만 이 색으로 바꿈
+    const f = SkeletonUtils.clone(FRIEND.src), fg = new THREE.Group(), cache = new Map();
+    const shift = m => { if (cache.has(m)) return cache.get(m); const n = m.clone();
+      if (n.map && n.map.image) { try { const im = n.map.image, w = im.width, h = im.height, cv = document.createElement('canvas'); cv.width = w; cv.height = h; const g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0); const d = g.getImageData(0, 0, w, h), a = d.data, c = new THREE.Color();
+          for (let k = 0; k < a.length; k += 4) { c.setRGB(a[k] / 255, a[k + 1] / 255, a[k + 2] / 255, THREE.SRGBColorSpace); c.getHSL(_hsl, THREE.SRGBColorSpace);
+            if (_hsl.h < .33 || _hsl.h > .56 || _hsl.s < .12) continue;  // 민트(청록) 계열 픽셀만 = 피부 (머리·옷·눈은 건너뜀)
+            c.setHSL(skH.h, Math.min(1, _hsl.s * (skH.s / .5)), Math.min(.97, _hsl.l + (skH.l - .58) * (1 - _hsl.l)), THREE.SRGBColorSpace); const q = c.getRGB({}, THREE.SRGBColorSpace); a[k] = q.r * 255; a[k + 1] = q.g * 255; a[k + 2] = q.b * 255; }
+          g.putImageData(d, 0, 0); const t = new THREE.CanvasTexture(cv); t.colorSpace = n.map.colorSpace; t.flipY = n.map.flipY; t.wrapS = n.map.wrapS; t.wrapT = n.map.wrapT; n.map = t; } catch (e) { /* 텍스처를 못 읽으면 원래 색 그대로 */ } }
+      if (n.color) { n.color.getHSL(_hsl, THREE.SRGBColorSpace); if (_hsl.h >= .33 && _hsl.h <= .56 && _hsl.s >= .12) n.color.setHSL(skH.h, Math.min(1, _hsl.s * (skH.s / .5)), _hsl.l, THREE.SRGBColorSpace); }  // 재질 색(귀 안쪽 등)이 민트면 같이 바꿔
+      cache.set(m, n); return n; };
+    f.traverse(o => { if (o.isMesh) { o.material = Array.isArray(o.material) ? o.material.map(shift) : shift(o.material); o.frustumCulled = false; } });
+    fg.add(f); fg.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(fg, true), sz = bb.getSize(new THREE.Vector3()), ct = bb.getCenter(new THREE.Vector3());
+    const FH = glb ? (U.glbFriendH ?? (glb.glassTop - glb.glassBase) * 1.6) : (U.friendH ?? 3.4), FT = glb ? glb.glassTop - .08 : (U.friendTop ?? 3.4);  // 내 모델일 땐 친구 키를 유리 돔 높이에 맞춰
+    f.scale.multiplyScalar(FH / (sz.y || 1)); fg.updateMatrixWorld(true); const b2 = new THREE.Box3().setFromObject(fg, true), c2 = b2.getCenter(new THREE.Vector3()); f.position.set(-c2.x, -b2.min.y, -c2.z);
+    fg.position.y = FT - FH; tilt.add(fg); E3.friend = fg;
+    if (FRIEND.clip) { E3.fmix = new THREE.AnimationMixer(f); E3.fmix.clipAction(FRIEND.clip).play(); }
+  }
+  ufo.scale.setScalar(U.size ?? 1);
+  // 납치 광선 + 올라가는 링들
+  const BH = 11, BC = (U.beamColors || ['#FF8FC3', '#8FCBFF', '#C9F58C', '#FFEB8F']).map(c => new THREE.Color(c));  // 광선: 세로 줄무늬가 위로 흘러가는 글리치 데이터 스트림
+  const beamMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide,
+    uniforms: { uT: { value: 0 }, uA: { value: 0 }, uC: { value: BC.concat(BC).slice(0, 4) } },
+    vertexShader: `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `uniform float uT; uniform float uA; uniform vec3 uC[4]; varying vec2 vUv;
+      float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      void main() {
+        float cols = 80.0, tt = floor(uT * 7.0);
+        float band = floor(vUv.y * 16.0 - uT * 2.0);                                   // 가로 띠마다 줄무늬가 옆으로 어긋나는 글리치
+        float shift = h(vec2(band, tt)) > 0.72 ? floor(h(vec2(band, 3.0 + tt)) * 24.0) : 0.0;
+        float x = floor(vUv.x * cols) + shift, r = h(vec2(x, 1.0));
+        float y = vUv.y * (2.0 + 3.0 * r) + uT * (0.5 + 1.6 * r) + r * 9.0, cell = floor(y), f = fract(y);   // 줄마다 속도·길이가 달라요 (위로 흐름)
+        float on = step(0.5, h(vec2(x, cell)));
+        float n = step(0.18, h(vec2(x * 1.7, floor(f * 30.0) + cell * 7.0)));            // 줄무늬 안의 잔 노이즈(네모 픽셀)
+        float c = h(vec2(x, cell + 7.0)); vec3 col = c < 0.3 ? uC[0] : c < 0.62 ? uC[1] : c < 0.88 ? uC[2] : uC[3];
+        float line = step(0.9, r) * step(0.45, h(vec2(x, floor(uT * 3.0))));              // 끝까지 이어지는 가는 선
+        float a = max(on * mix(0.45, 1.0, n), line);
+        if (r > 0.82 && r <= 0.9) { col = vec3(1.0); a = on * 0.9; }                       // 흰 줄
+        a *= smoothstep(0.0, 0.1, vUv.y) * (1.0 - smoothstep(0.88, 1.0, vUv.y)) * uA * 0.6;
+        if (a < 0.03) discard;
+        gl_FragColor = vec4(col, a);
+        #include <colorspace_fragment>
+      }` });
+  const beam = E3.beam = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 4.2, BH, 96, 1, true), beamMat);
+  beam.position.y = E3.bt - BH / 2; ufo.add(beam); E3.BH = BH;
+
+  const ORD = (U.beamColors || ['#FF8FC3', '#8FCBFF', '#C9F58C', '#FFEB8F']).concat(['#FFFFFF']);  // 링·방울도 광선과 같은 색 (+흰색)
+  E3.rings = []; for (let k = 0; k < 9; k++) { const r = new THREE.Mesh(new THREE.RingGeometry(.84, 1, 48), mat(ORD[k % ORD.length], { transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false })); r.rotation.x = -Math.PI / 2; root.add(r); E3.rings.push(r); }
+  const dotTex = (col, st) => { const cv = document.createElement('canvas'); cv.width = cv.height = 64; const g = cv.getContext('2d'), dc = (r, c) => { g.fillStyle = c; g.beginPath(); g.arc(32, 32, r, 0, 7); g.fill(); };
+    if (st === 0) { g.strokeStyle = CONFIG.tail.ring || '#CFCDE0'; g.lineWidth = 5; g.beginPath(); g.arc(32, 32, 27, 0, 7); g.stroke(); dc(17, col); }  // 링 + 가운데 동그라미 (운석 꼬리 모양)
+    else if (st === 1) { dc(30, col); dc(24, '#FFFFFF'); dc(18, col); dc(11, '#FFFFFF'); dc(5, col); }  // 겹동그라미 (눈알 같은 원반)
+    else { dc(29, col); g.fillStyle = 'rgba(255,255,255,.9)'; g.beginPath(); g.ellipse(22, 20, 7, 4.5, -.6, 0, 7); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 3; g.beginPath(); g.arc(32, 32, 29, 0, 7); g.stroke(); }  // 말랑한 방울 (하이라이트)
+    const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t; };
+  const dtx = ORD.slice(0, 4).map(c => dotTex(c, 1)); E3.dots = [];  // 방울은 겹동그라미 한 가지 모양 × 색 4종
+  for (let k = 0; k < 44; k++) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: dtx[k % dtx.length], transparent: true, depthWrite: false, toneMapped: false, opacity: 0 })); sp.visible = false; ufo.add(sp); E3.dots.push({ s: sp, ph: (k * .618) % 1, a: k * 2.4, sp: (k % 2 ? 1 : -1) * (.4 + (k % 3) * .22), rr: .15 + ((k * 37) % 10) / 10 * .75, z: .4 + (k % 5) * .15 }); }
+  // 훔친 운석들 (최대 maxOrbit 개)
+  const S = stars; E3.rocks = [];
+  const nR = Math.min(EC.maxOrbit ?? 14, 40); for (let k = 0; k < nR; k++) { const kind = S.kinds[bag.kinds[k % Math.max(1, bag.kinds.length)] ?? 0], g = new THREE.Group(); for (const p of kind.partDefs) g.add(new THREE.Mesh(p.geo, p.mat)); g.scale.setScalar(.9 / S.rb); g.visible = false; root.add(g); E3.rocks.push({ g, a: k / nR * Math.PI * 2, h: (k % 5) / 5, sp: .8 + (k % 3) * .35 }); }
+}
+function estk(text, o) { const d = document.createElement('div'); d.className = 'estk'; d.appendChild(popText(text, o)); document.body.appendChild(d); return d; }
+const speedEl = document.createElement('div'); speedEl.id = 'speed'; speedEl.style.setProperty('--sl', EC.speedLines || '#2B2B2B'); document.body.appendChild(speedEl);
+function startEnding() {
+  if (ending || !allDone() || bag.n < 1) return;
+  if (grab) dropStar(true);
+  stealBtn.style.display = 'none'; toastEl.classList.remove('on'); hudBox.style.display = 'none'; detail.style.display = 'none';
+  buildEnding3D();
+  const R = E3.root; R.position.copy(player.position); R.quaternion.copy(frame); R.visible = true; R.updateMatrixWorld(true);
+  const h = faceAngle - CONFIG.facingOffset, fwd = new THREE.Vector3(Math.sin(h), 0, Math.cos(h));
+  ending = { t: 0, fwd, side: new THREE.Vector3(fwd.z, 0, -fwd.x), n0: bag.n, shown: 0, spin: 0, base: player.position.clone(), a0: faceAngle,
+    st1: estk(EC.shock || '!?!?', { mode: 'arcade' }), st2: estk(EC.whoosh || 'ZOOOM!', { mode: 'sticker' }), sounded: {} };
+  ending.camStart = camera.position.clone(); ending.lookStart = lookPos.clone();
+  auTone(1100, 160, 1.9, 'sawtooth', .05); auTone(330, 90, 1.9, 'sine', .1);
+}
+const ez = { out: x => 1 - Math.pow(1 - x, 3), io: x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2, back: x => { const c = 1.7; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); } };
+const sm = (a, b, x) => Math.min(1, Math.max(0, (x - a) / (b - a)));
+const _ev2 = new THREE.Vector3(), _ew = new THREE.Vector3(), _ec = new THREE.Vector3(), _el = new THREE.Vector3();
+function placeSticker(el, world, ox = 0, oy = 0) { _ew.copy(world).project(camera); const w = el.offsetWidth || 200; el.style.transform = `translate(${(_ew.x * .5 + .5) * innerWidth - w / 2 + ox}px,${(-_ew.y * .5 + .5) * innerHeight + oy}px)`; }
+function tickEnding(dt) {
+  const E = ending, T = EC.timing || {}, tA = T.arrive ?? 2.4, tB = tA + (T.beam ?? 3.6), tC = tB + (T.shrink ?? 1.0), tD = tC + (T.leave ?? 2.4), tE = tD + (T.fade ?? 0.9);
+  E.t += dt; const t = E.t, R = E3.root, u = CONFIG.height / 4;  // u: 캐릭터 키 4 를 기준으로 한 길이 단위
+  R.position.copy(E.base); R.quaternion.copy(frame); R.updateMatrixWorld(true);
+  // UFO 위치
+  const hov = 9.5 * u, far = new THREE.Vector3().copy(E.fwd).multiplyScalar(-26 * u).addScaledVector(E.side, -22 * u); far.y = 34 * u;
+  let ux, uy, uz, squash = 1;
+  const arr = ez.out(sm(0, tA, t));
+  const wob = Math.sin(t * 3.2) * .35 * u * sm(tA * .6, tA, t);
+  ux = far.x * (1 - arr) + wob; uz = far.z * (1 - arr); uy = hov + (far.y - hov) * (1 - arr) + Math.sin(t * 2.4) * .25 * u * arr;
+  let leave = sm(tC + .45, tD, t); leave = leave * leave * leave;
+  if (t > tC) { uy += leave * 130 * u; ux += E.side.x * leave * 40 * u + E.fwd.x * leave * 60 * u; uz += E.side.z * leave * 40 * u + E.fwd.z * leave * 60 * u; squash = 1 + Math.sin(sm(tC, tC + .5, t) * Math.PI) * .22; }
+  E3.ufo.position.set(ux, uy, uz); E3.ufo.scale.setScalar((EC.ufo?.size ?? 1) * u); E3.ufo.scale.y *= squash;
+  E3.tilt.rotation.set(Math.sin(t * 2.1) * .07 + (1 - arr) * .35, t * 1.3, Math.cos(t * 1.7) * .07 - (t > tC + .45 ? leave * .5 : 0));
+  if (E3.fmix) E3.fmix.update(dt); if (E3.friend) E3.friend.rotation.y = -E3.tilt.rotation.y + Math.atan2(E.fwd.x, E.fwd.z) + CONFIG.facingOffset;
+  // 광선
+  const bOn = sm(tA - .2, tA + .5, t) * (1 - sm(tC - .2, tC + .35, t));
+  E3.beam.material.uniforms.uA.value = bOn; E3.beam.material.uniforms.uT.value = t; E3.beam.visible = bOn > .01;
+  // 캐릭터: 광선 안에서 떠오르며 빙글빙글
+  const lift = ez.io(sm(tA + .3, tB, t)) * 4.4 * u;
+  let pScale = 1 - ez.io(sm(tB, tC, t)) * .92;
+  const pY = lift + (t > tB ? (hov - lift - .6 * u) * ez.io(sm(tB, tC, t)) : 0);
+  E.spin += dt * (2 + 18 * sm(tA + .3, tB, t)) * (t < tC ? 1 : 0);
+  player.position.copy(E.base).addScaledVector(up, pY); player.scale.setScalar(Math.max(.02, pScale));
+  player.quaternion.copy(frame).multiply(_q.setFromAxisAngle(AXIS_Y, E.a0 + E.spin));
+  if (t > tC - .05) player.visible = false;
+  blob.visible = pY < .3 * u && t < tC;
+  // 운석: 주머니
+  const nShow = Math.min(E3.rocks.length, Math.ceil(E.n0 * sm(tA + .3, tB - .4, t) * 1.0));
+  E3.rocks.forEach((r, k) => {
+    const on = t > tA + .2 && k < nShow && t < tC + .15; r.g.visible = on; if (!on) return;
+    const born = sm(tA + .2 + k * .12, tA + .8 + k * .12, t), ang = r.a + t * (2 + r.sp), rad = (3.1 + r.h * 1.1) * u * (1 - ez.io(sm(tB, tC, t)));
+    const yy = Math.min(pY + 1.5 * u + Math.sin(t * 3 + k) * .5 * u + r.h * 3.2 * u, hov - .8 * u);
+    r.g.position.set(Math.cos(ang) * rad, yy + (hov - yy) * ez.io(sm(tB, tC, t)) - (1 - born) * 3 * u, Math.sin(ang) * rad);
+    const sc = (.95 * u / stars.rb) * born * (1 - ez.io(sm(tB + .2, tC, t))); r.g.scale.setScalar(Math.max(.001, sc)); r.g.rotation.set(t * 2 + k, t * 3, k);
+  });
+  // 주머니 개수가 하나씩 줄어들며 운석이 나가는 느낌
+  const left = Math.max(0, Math.round(E.n0 * (1 - sm(tA + .4, tB - .3, t)))); if (left !== bag.n) { bagSet(left); if (left < E.n0) bagPop(); }
+  // 올라가는 링
+  E3.rings.forEach((r, k) => { const ph = ((t * .7 + k / 9) % 1), on = bOn > .05; r.visible = on; if (!on) return; r.position.set(0, ph * (uy - .5 * u), 0); r.scale.setScalar((3.7 - 2.1 * ph) * u); r.material.opacity = .9 * bOn * (1 - ph) * Math.min(1, ph * 6); });
+  E3.dots.forEach(d => { const ph = (t * .26 + d.ph) % 1, on = bOn > .05; d.s.visible = on; if (!on) return;  // 방울들이 광선 안에서 나선을 그리며 위로 떠오름
+    const R = (4.2 - 2.6 * ph) * d.rr, a = d.a + t * d.sp; d.s.position.set(Math.cos(a) * R, E3.bt - E3.BH + ph * E3.BH, Math.sin(a) * R);
+    const z = d.z * (1 - .35 * ph); d.s.scale.set(z, z, 1); d.s.material.opacity = .95 * bOn * Math.min(1, ph * 7) * (1 - sm(.82, 1, ph)); });
+  // 카메라: 캐릭터 앞쪽에서 위를 올려다보며 UFO 를 쫓아가
+  const camL = _ec.copy(E.fwd).multiplyScalar((17 + 4 * sm(tC, tD, t)) * u).addScaledVector(E.side, 4 * u); camL.y = (4.5 + 11 * sm(tA, tB, t) + 6 * sm(tC, tD, t)) * u;
+  const lookY = (5 + 6 * sm(tA, tB, t)) * u + (uy - 9.5 * u) * .55 * sm(tC, tD, t) * 1.0;
+  const camW = R.localToWorld(camL.clone()), lookW = R.localToWorld(_el.set(0, lookY, 0));
+  const cb = sm(0, 1.1, t); camera.position.lerpVectors(E.camStart, camW, ez.io(cb)); lookPos.lerpVectors(E.lookStart, lookW, ez.io(cb)); camera.up.copy(up); camera.lookAt(lookPos);
+  // 스티커·효과·소리
+  const sw = R.localToWorld(_ev2.set(0, pY + 6 * u, 0));
+  E.st1.classList.toggle('on', t > tA * .7 && t < tA + 1.2); if (t > tA * .7 && t < tA + 1.2) placeSticker(E.st1, sw, 20, -10);
+  if (t > tA * .7 && !E.sounded.a) { E.sounded.a = 1; auTone(880, 880, .08, 'square', .1); auTone(1175, 1175, .12, 'square', .1, .09); }
+  if (t > tA + .3 && !E.sounded.b) { E.sounded.b = 1; auTone(240, 600, T.beam ?? 3.6, 'sine', .13); auTone(480, 1200, T.beam ?? 3.6, 'triangle', .05); }
+  if (t > tC && !E.sounded.c) { E.sounded.c = 1; auTone(300, 1500, .25, 'square', .12); auNoise(.4, .3, 'bandpass', 900, 1.2); }
+  if (t > tC + .5 && !E.sounded.d) { E.sounded.d = 1; auNoise(1.4, .45, 'bandpass', 1600, .8); auTone(200, 2600, 1.3, 'sawtooth', .07); }
+  const sp = t > tC + .45 && t < tD; speedEl.classList.toggle('on', sp); speedEl.style.opacity = sp ? Math.min(1, sm(tC + .45, tC + .8, t)) * (1 - sm(tD - .4, tD, t)) * .8 : 0;
+  E.st2.classList.toggle('on', t > tC + .55 && t < tD + .1); if (E.st2.classList.contains('on')) { placeSticker(E.st2, R.localToWorld(_ev2.set(0, 8 * u, 0)), 0, 40); }
+  if (t > tD && !E.fading) { E.fading = true; fade.style.transition = 'opacity .7s'; fade.style.background = '#fff'; fade.style.opacity = 1; }
+  if (t > tE && !E.done) { E.done = true; showEndCard(E.n0); }
+}
+function showEndCard(n) {
+  const cardEl = document.createElement('div'); cardEl.id = 'endcard'; cardEl.style.setProperty('--ebg', CONFIG.yearBg?.bg || '#fff'); cardEl.style.setProperty('--bc', EC.btnCollection || '#8C8C8C'); cardEl.style.setProperty('--ba', EC.btnAgain || '#FF1600'); cardEl.style.setProperty('--bi', EC.btnAgainIdle || '#FF9A90');
+  const tt = document.createElement('div'); tt.className = 'tt'; tt.appendChild(popText(EC.title || 'MISSION COMPLETE!', { mode: 'arcade', fill: EC.titleFill, edge: EC.titleEdge, edgeW: .25, inkW: .12 }));
+  const cn = document.createElement('div'); cn.className = 'cn'; const bs = burstSVG(EC.burst1 || '#FF1600', EC.burst2 || '#F2358F', EC.burstStroke || '#000'); bs.setAttribute('class', 'bg'); cn.appendChild(bs);
+  const num = document.createElement('b'); num.textContent = n.toLocaleString('en'); cn.appendChild(num);
+  const lb = document.createElement('div'); lb.className = 'lb'; lb.textContent = EC.label || 'METEORITES STOLEN';
+  const rw = document.createElement('div'); rw.className = 'rw'; const nRock = Math.min(24, bag.kinds.length);
+  for (let k = 0; k < nRock; k++) { const im = new Image(); im.src = stars.sprites?.[bag.kinds[k]] || ''; im.style.animationDelay = (0.9 + k * .06) + 's'; im.style.rotate = ((k * 53) % 24 - 12) + 'deg'; rw.appendChild(im); }
+  const pa = document.createElement('button'); pa.className = 'pa ag'; pa.textContent = EC.again || 'PLAY AGAIN'; pa.addEventListener('click', () => location.reload());
+  const ca = document.createElement('button'); ca.className = 'pa ca'; ca.textContent = EC.collection || 'MY COLLECTION'; ca.addEventListener('click', showArchive);
+  const btns = document.createElement('div'); btns.className = 'bt'; btns.append(ca, pa);
+  cardEl.append(tt, cn, lb, rw, btns); document.body.appendChild(cardEl); cardEl.style.display = 'flex'; void cardEl.offsetWidth; cardEl.classList.add('on');
+  fade.style.opacity = 0; speedEl.classList.remove('on'); speedEl.style.opacity = 0; E3.root.visible = false; player.visible = true;
+  [523, 659, 784, 1047, 1319].forEach((f, i) => auTone(f, f, .22, 'square', .09, i * .09));
+}
+
+// ── 내 수집품 도감 (펼친 책)
+let archiveEl = null;
+function showArchive() {
+  if (!archiveEl) {
+    const S = stars, ids = bag.ids, PER = 12, TNs = k => CONFIG.tail.label?.texts?.[KIND_NAMES[k]] || KIND_NAMES[k], esc = t => String(t ?? '').replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+    const rows = ids.slice(0, 960).map((i, n) => { const m = S.data[i], k = S.cls[i], c = countryObjAt(m['reclat(위도)'], m['reclong(경도)']); return { n: n + 1, id: String(n + 1).padStart(3, '0'), m, k, g: m['mass (g)'] || 0, y: m.year || 0, c: c ? c.name : 'Ocean' }; });
+    const pages = Math.max(1, Math.ceil(rows.length / PER)), tot = rows.reduce((a, r) => a + r.g, 0);
+    let page = 0, sel = 0; const el = archiveEl = document.createElement('div'); el.id = 'archive';
+    el.innerHTML = `<div class="top"><button class="bk">CLOSE ×</button></div><div class="book"><div class="pg L"></div><div class="sp"></div><div class="pg R"></div></div>
+      <div class="pager"${pages > 1 ? '' : ' style="display:none"'}><button class="pv">←</button><span class="pn"></span><button class="nx">→</button></div>`;
+    const L = el.querySelector('.L'), R = el.querySelector('.R'), pn = el.querySelector('.pn');
+    const sp = el._spin = bigSpinArgs ? makeMiniStar(bigSpinArgs[0], bigSpinArgs[1], true) : null;
+    const bigImg = r => `<img src="${S.spritesBig?.[r.k] || ''}" style="height:70%">`;
+    const htmlL = (r, still) => `<h3>${esc(r.m.name)}</h3><div class="hero">${still || !sp ? bigImg(r) : ''}</div>`;
+    const drawL = () => { const r = rows[sel]; if (!r) return; L.innerHTML = htmlL(r); if (sp) { sp.show(r.k); L.querySelector('.hero').appendChild(sp.el); } };
+    const htmlR = () => { const a = page * PER, list = rows.slice(a, a + PER), r = rows[sel]; return `<h3>Collection, ${list[0]?.id}–${list[list.length - 1]?.id}</h3><p class="tx">${r ? `<b>${esc(r.m.name)}</b>${TNs(r.k)} meteorite<br>Fell in ${r.y || '?'}<br>Found in ${esc(r.c)}<br>Mass ${fmtMass(r.g)}` : ''}</p><div class="gd">${list.map((q, k) => `<div class="pl${a + k === sel ? ' on' : ''}" data-i="${a + k}"><i>${q.id}</i><div class="fr"><img src="${S.sprites?.[q.k] || ''}" alt=""></div></div>`).join('')}</div>`; };
+    const drawR = () => { R.innerHTML = htmlR(); pn.textContent = `${page + 1} / ${pages}`; };
+    // 책장 넘기기 : 종이 모서리가 접히는 선을 기준으로 앞면은 잘림
+    // · 모서리 잡고 끌기 / 마우스를 모서리에 올리면 살짝 들춰짐 / ←→ 키
+    // TURN.ms = 자동으로 넘어가는 시간
+    const TURN = Object.assign({ ms: 1100, lift: .22, peel: .09, settle: 380 }, CONFIG.ending.turn || {});
+    let fl = null;  // 지금 진행 중인 접힘 상태 (없으면 null)
+    const sideHTML = (np, side) => { const p0 = page, s0 = sel; page = np; sel = np * PER; const h = side === 'R' ? htmlR() : htmlL(rows[sel], true); page = p0; sel = s0; return h; };
+    const clip = (poly, m, n, sg) => {  // 다각형을 접는 선으로 자르기
+      const f = q => sg * ((q[0] - m[0]) * n[0] + (q[1] - m[1]) * n[1]), out = [];
+      poly.forEach((a, i) => { const b = poly[(i + 1) % poly.length], fa = f(a), fb = f(b); if (fa >= 0) out.push(a); if ((fa >= 0) !== (fb >= 0)) { const t = fa / (fa - fb); out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]); } });
+      return out;
+    };
+    const poly = pts => pts.length < 3 ? 'polygon(0 0,0 0,0 0)' : 'polygon(' + pts.map(q => q[0].toFixed(1) + 'px ' + q[1].toFixed(1) + 'px').join(',') + ')';
+    const eIO = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2, eOut = t => 1 - Math.pow(1 - t, 3);
+    const begin = (dir, top) => {
+      const bk = el.querySelector('.book'), W = bk.offsetWidth / 2, H = bk.offsetHeight, x0 = dir > 0 ? W : 0, np = page + dir, cur = dir > 0 ? 'R' : 'L', oth = dir > 0 ? 'L' : 'R';
+      const c = [dir > 0 ? 2 * W : 0, top ? 0 : H], c2 = [2 * W - c[0], c[1]], S = [W, c[1]];
+      const mk = (side, html) => { const d = document.createElement('div'); d.className = 'pg ' + side; d.style.cssText = `position:absolute;left:${x0}px;top:0;width:${W}px;height:${H}px;flex:none;background:#fff`; d.innerHTML = html; return d; };
+      const strip = bg => { const d = document.createElement('div'); d.style.cssText = `position:absolute;pointer-events:none;background:${bg}`; return d; };
+      const place = (e, m, ang, len, L) => { e.style.left = (m[0] - L / 2) + 'px'; e.style.top = m[1] + 'px'; e.style.width = L + 'px'; e.style.height = len + 'px'; e.style.transformOrigin = (L / 2) + 'px 0'; e.style.transform = `rotate(${ang}rad)`; };
+      const root = document.createElement('div'); root.style.cssText = 'position:absolute;inset:0;z-index:3;pointer-events:none';
+      const under = mk(cur, sideHTML(np, cur));  // 접힌 모서리 밑으로 보이는 새 쪽
+      const flat = document.createElement('div'); flat.style.cssText = 'position:absolute;inset:0'; flat.appendChild(mk(cur, sideHTML(page, cur)));  // 펴진 채로 남은 지금 쪽
+      const fSh = strip('linear-gradient(180deg,rgba(0,0,0,.30),rgba(0,0,0,0))'); flat.appendChild(fSh);
+      const flap = document.createElement('div'); flap.style.cssText = `position:absolute;left:0;top:0;width:${2 * W}px;height:${H}px;transform-origin:0 0;filter:drop-shadow(0 4px 8px rgba(0,0,0,.28))`;
+      const fc = document.createElement('div'); fc.style.cssText = 'position:absolute;inset:0';
+      const bp = mk(oth, sideHTML(np, oth)); bp.style.transform = 'scaleX(-1)'; fc.appendChild(bp);  // 접힌 부분 = 새로 보일 반대쪽 페이지의 뒷면
+      const pSh = strip('linear-gradient(180deg,rgba(0,0,0,.34),rgba(0,0,0,.08) 55%,rgba(255,255,255,.0))'); fc.appendChild(pSh); flap.appendChild(fc);
+      const spc = el.querySelector('.sp').cloneNode(); spc.style.zIndex = '0';  // 가운데 책등 그림자는 접힌 종이 '아래'로만 깖
+      root.append(under, flat, spc, flap); bk.appendChild(root);
+      const o = { root, dir, top, c, c2, W, H, np, p: c.slice(), hover: false, drag: false, raf: 0 };
+      o.set = p => {
+        let dx = p[0] - S[0], dy = p[1] - S[1]; const r = Math.hypot(dx, dy); if (r > W) p = [S[0] + dx * W / r, S[1] + dy * W / r];  // 종이 길이만큼만 당겨짐
+        o.p = p; const d = Math.hypot(p[0] - c[0], p[1] - c[1]);
+        if (d < 1.2) { flat.style.clipPath = 'none'; flap.style.display = 'none'; fSh.style.display = 'none'; return; }
+        flap.style.display = ''; fSh.style.display = '';
+        const n = [(p[0] - c[0]) / d, (p[1] - c[1]) / d], m = [(p[0] + c[0]) / 2, (p[1] + c[1]) / 2], rect = [[x0, 0], [x0 + W, 0], [x0 + W, H], [x0, H]];
+        flat.style.clipPath = poly(clip(rect, m, n, 1)); fc.style.clipPath = poly(clip(rect, m, n, -1));
+        const k = 2 * (m[0] * n[0] + m[1] * n[1]);
+        flap.style.transform = `matrix(${1 - 2 * n[0] * n[0]},${-2 * n[0] * n[1]},${-2 * n[0] * n[1]},${1 - 2 * n[1] * n[1]},${k * n[0]},${k * n[1]})`;
+        const ang = Math.atan2(n[0], -n[1]);  // 접는 선 방향
+        place(pSh, m, ang, W * .42, W * 4); place(fSh, m, ang + Math.PI, W * .14, W * 4);
+      };
+      o.set(c); return (fl = o);
+    };
+    const finish = done => {
+      if (!fl) return; const o = fl; cancelAnimationFrame(o.raf); o.set = null;
+      fl = null; if (done) { page = o.np; sel = page * PER; drawR(); drawL(); } pn.textContent = `${page + 1} / ${pages}`;
+      // 새 쪽을 밑에 깔아 둔 채로, 종이(그림 복사본)를 서서히 투명하게 걷어냄
+      if (done) { o.root.style.transition = `opacity ${TURN.settle}ms ease`; void o.root.offsetWidth; o.root.style.opacity = 0; setTimeout(() => o.root.remove(), TURN.settle + 40); } else o.root.remove();
+    };
+    const run = (to, ms, ease, lift, cb) => {  // 모서리 점을 지금 위치에서 to 까지 움직임
+      const o = fl, from = o.p.slice(), t0 = performance.now(); cancelAnimationFrame(o.raf);
+      const st = now => { if (fl !== o) return; const t = Math.min(1, (now - t0) / ms), e = ease(t);
+        o.set([from[0] + (to[0] - from[0]) * e, from[1] + (to[1] - from[1]) * e + (lift ? (o.top ? 1 : -1) * lift * o.H * Math.sin(Math.PI * e) : 0)]);
+        if (t < 1) o.raf = requestAnimationFrame(st); else if (cb) cb(); };
+      o.raf = requestAnimationFrame(st);
+    };
+    const can = dir => dir > 0 ? page < pages - 1 : page > 0;
+    const flip = (dir, top) => {  // 키보드 / 화살표: 자동으로 넘기기
+      if (!can(dir)) return;
+      if (fl) { if (!fl.hover || fl.drag) return; finish(false); }
+      const o = begin(dir, !!top); run(o.c2, TURN.ms, eIO, TURN.lift, () => finish(true));
+    };
+    const turn = np => flip(np > page ? 1 : -1);
+    // 마우스: 모서리에 올리면 살짝 들춰짐, 잡고 끌어서 넘김
+    {
+      const bk = el.querySelector('.book'), loc = e => { const r = bk.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top, r.width / 2, r.height]; };
+      const zone = e => { const [x, y, W, H] = loc(e), zw = W * .12, zh = H * .15, dir = x > 2 * W - zw ? 1 : x < zw ? -1 : 0, top = y < zh, bot = y > H - zh; return dir && (top || bot) && can(dir) ? { dir, top } : null; };
+      let down = null;
+      bk.addEventListener('pointermove', e => {
+        if (down) return; const z = zone(e);
+        if (z && !fl) { const o = begin(z.dir, z.top); o.hover = true; run([o.c[0] - z.dir * o.W * TURN.peel, o.c[1] + (z.top ? 1 : -1) * o.H * TURN.peel * .8], 220, eOut, 0); }
+        else if (!z && fl && fl.hover && !fl.drag) { const o = fl; o.hover = 2; run(o.c, 200, eOut, 0, () => { if (fl === o) finish(false); }); }
+      });
+      bk.addEventListener('pointerdown', e => { const z = zone(e); if (z && (!fl || fl.hover)) down = { x: e.clientX, y: e.clientY, z }; });
+      addEventListener('pointermove', e => {
+        if (!down) return; const dx = e.clientX - down.x, dy = e.clientY - down.y;
+        if (!fl || !fl.drag) { if (Math.hypot(dx, dy) < 6) return; if (!fl) begin(down.z.dir, down.z.top); cancelAnimationFrame(fl.raf); fl.hover = false; fl.drag = true; fl.from = fl.p.slice(); }
+        fl.set([fl.from[0] + dx, fl.from[1] + dy]); e.preventDefault();
+      });
+      const up = () => {
+        if (!down) return; down = null; if (!fl) return; const o = fl;
+        if (!o.drag) { if (o.hover) { o.hover = 2; run(o.c, 200, eOut, 0, () => { if (fl === o) finish(false); }); } return; }
+        const done = (o.c[0] - o.p[0]) / (o.c[0] - o.c2[0]) > .3; run(done ? o.c2 : o.c, done ? 520 : 380, eOut, 0, () => finish(done));
+      };
+      addEventListener('pointerup', up); addEventListener('pointercancel', up);
+    }
+    const go = (p, first) => { if (first) { page = 0; sel = 0; drawR(); drawL(); } else turn(p); };
+    R.addEventListener('click', e => { const p = e.target.closest('.pl'); if (!p || (fl && fl.drag)) return; sel = +p.dataset.i; drawR(); drawL(); SOUND.pick(); });
+    el.querySelector('.pv').onclick = () => go(page - 1); el.querySelector('.nx').onclick = () => go(page + 1);
+    el._key = e => { if (e.code === 'ArrowRight') go(page + 1); else if (e.code === 'ArrowLeft') go(page - 1); };
+    el.querySelector('.bk').onclick = () => { el.classList.remove('on'); removeEventListener('keydown', el._key); setTimeout(() => el.style.display = 'none', 400); };
+    document.body.appendChild(el); go(0, true);
+  }
+  addEventListener('keydown', archiveEl._key);
+  archiveEl.style.display = 'block'; void archiveEl.offsetWidth; archiveEl.classList.add('on');
+}
+
+// 메인 루프
+const clock = new THREE.Clock();
+const vel = { speed: 0 };
+let stepT = 0;  // 다음 발소리까지 남은 시간
+let faceAngle = THREE.MathUtils.degToRad(TITLE.faceDeg) + CONFIG.facingOffset;  // 타이틀에서는 오른쪽을 바라봄
+const camTarget = new THREE.Vector3(), camPos = new THREE.Vector3(), desired = new THREE.Vector3(), lookPos = new THREE.Vector3(), camUp = new THREE.Vector3(0, 1, 0);
+
+const damp = (k, dt) => 1 - Math.exp(-k * dt);
+const angleLerp = (a, b, t) => {
+  let d = ((b - a + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI;
+  return a + d * t;
+};
+
+function tick() {
+  const dt = Math.min(clock.getDelta(), 0.05);
+
+  // 입력 → 카메라 기준 이동 방향
+  const kd = c => state === 'play' && !ending && keys.has(c);
+  const f = (kd('ArrowUp') || kd('KeyW') ? 1 : 0) - (kd('ArrowDown') || kd('KeyS') ? 1 : 0);
+  const r = (kd('ArrowRight') || kd('KeyD') ? 1 : 0) - (kd('ArrowLeft') || kd('KeyA') ? 1 : 0);
+  const running = kd('ShiftLeft') || kd('ShiftRight') || (mouseRun && !!down);  // Shift 또는 마우스 더블클릭
+  let mx = -Math.sin(yaw) * f + Math.cos(yaw) * r;
+  let mz = -Math.cos(yaw) * f - Math.sin(yaw) * r;
+  if (grab && grab.phase === 'walk' && state === 'play') {  // 운석을 클릭하면 그쪽으로 자동으로 걸어가서 집음
+    if (mx || mz || (holdPos && down)) grab = null;  // 직접 조작하면 취소
+    else {
+      const S = stars, i = grab.i;
+      _c.set(S.dir[i * 3], S.dir[i * 3 + 1], S.dir[i * 3 + 2]);
+      const dist = Math.acos(THREE.MathUtils.clamp(up.dot(_c), -1, 1)) * groundR;
+      if (dist < Math.max(2.5 * HS, S.size[i] * 1.3) * 0.2) startHold(i);  // 이 거리 안이면 집기
+      else { const tl = _b.copy(_c).addScaledVector(up, -up.dot(_c)).applyQuaternion(_q.copy(frame).invert()); mx = tl.x; mz = tl.z; }
+    }
+  }
+  if (!mx && !mz && holdPos && down && state === 'play' && !ending) {  // 마우스를 누르고 있는 동안만 커서 방향으로 이동
+    ndc.set(holdPos.x / innerWidth * 2 - 1, -(holdPos.y / innerHeight) * 2 + 1);
+    clickRay.setFromCamera(ndc, camera);
+    const hit = clickRay.intersectObjects(earthMeshes, false)[0];
+    if (hit) {
+      target = hit.point.clone().normalize();
+      const dist = Math.acos(THREE.MathUtils.clamp(up.dot(target), -1, 1)) * groundR;
+      const tl = _c.copy(target).addScaledVector(up, -up.dot(target)).applyQuaternion(_q.copy(frame).invert());
+      if (dist > 0.35 * HS && tl.lengthSq() > 1e-8) { mx = tl.x; mz = tl.z; }
+    }
+    else { mx = -Math.sin(yaw); mz = -Math.cos(yaw); }  // 커서가 하늘 쪽이면 화면 앞쪽으로
+    if (mx || mz) {  // 드래그로 시점이 돌아가도 방향이 부드럽게 따라가게 함
+      const want = Math.atan2(mx, mz);
+      if (mouseHeading === null) mouseHeading = faceAngle - CONFIG.facingOffset;
+      mouseHeading = angleLerp(mouseHeading, want, damp(7, dt));
+      mx = Math.sin(mouseHeading); mz = Math.cos(mouseHeading);
+    }
+  } else mouseHeading = null;
+  const len = Math.hypot(mx, mz), moving = len > 0;
+
+  const gait = running ? 'run' : 'walk';
+  const targetSpeed = moving ? speeds[gait] * CONFIG[gait + 'Boost'] : 0;
+  vel.speed += (targetSpeed - vel.speed) * damp(10, dt);
+  if (state === 'play' && moving && vel.speed > 0.6) {  // 발소리: 걷기/뛰기에 맞춰 일정 간격으로
+    stepT -= dt;
+    if (stepT <= 0) { SOUND.step(running); stepT = SND.stepSec[running ? 'run' : 'walk'] / THREE.MathUtils.clamp(vel.speed / (speeds[gait] * CONFIG[gait + 'Boost']), 0.6, 1.3); }
+  } else stepT = 0.05;
+
+  if (state === 'play') {
+    if (moving) {
+      const nx = mx / len, nz = mz / len;
+      faceAngle = angleLerp(faceAngle, Math.atan2(nx, nz) + CONFIG.facingOffset, damp(12, dt));
+      // 지표를 따라 이동: 이동 방향(월드 접선)으로 '거리 ÷ 반지름' 만큼 방향틀을 지구
+      const axis = _a.crossVectors(up, _b.set(nx, 0, nz).applyQuaternion(frame)).normalize();  // up × 접선
+      frame.premultiply(_q.setFromAxisAngle(axis, vel.speed * dt / groundR)).normalize();
+    }
+    up.set(0, 1, 0).applyQuaternion(frame);
+    const gr = sampleGround();  // 바다 위인지 육지 위인지에 따라 발 높이가 달라짐
+    if (gr !== null) {
+      groundR += (gr - groundR) * damp(30, dt);
+      if (blob.userData.cap) { blob.position.set(0, 0, 0); blob.scale.setScalar(groundR + 0.06); blob.quaternion.setFromUnitVectors(AXIS_Y, up); }  // 지구 중심 기준으로 지표를 따라감
+      else {
+        blob.position.copy(up).multiplyScalar(gr).addScaledVector(hitNormal, 0.04);
+        blob.quaternion.setFromUnitVectors(AXIS_Z, hitNormal);
+      }
+    }
+    player.position.copy(up).multiplyScalar(groundR);
+  }
+  player.quaternion.copy(frame).multiply(_q.setFromAxisAngle(AXIS_Y, faceAngle));
+  if (grab?.phase === 'hold' && heldMesh) {  // 머리 위에서 천천히 돌며 둥실둥실
+    heldMesh.position.set(0, grab.y + Math.sin(performance.now() * 0.004) * 0.12 * HS, 0);
+    heldMesh.rotation.y += dt * 1.6;
+    if (heldRing && heldRing.visible) { heldRing.position.set(0, heldMesh.position.y - stars.rb * grab.sc * 0.9 - 0.05 * HS, 0); tickHeldRing(performance.now() / 1000); }
+  }
+
+  // 애니메이션 블렌딩
+  if (mixer) {
+    const t = { idle: 0, walk: 0, run: 0 };
+    const titleWalk = TWALK && state !== 'play';
+    if (titleWalk) t.walk = 1; else if (vel.speed < 0.15) t.idle = 1; else if (running) t.run = 1; else t.walk = 1;
+    for (const k of Object.keys(weight)) {
+      weight[k] += (t[k] - weight[k]) * damp(9, dt);
+      act[k]?.setEffectiveWeight(weight[k]);
+    }
+    for (const g of ['walk', 'run']) {  // 이동 속도에 맞춰 발 모션 재생 속도도 조절
+      if (act[g]) act[g].timeScale = titleWalk && g === 'walk' ? CONFIG.walkBoost : THREE.MathUtils.clamp(vel.speed / speeds[g], 0.6, Math.max(1.2, CONFIG[g + 'Boost'] * 1.05));
+    }
+    mixer.update(dt);
+  }
+
+  // 카메라: 타이틀(캐릭터를 왼쪽에 보여줌)
+  if (state === 'play') {
+    const zt = zoomT();
+    camTarget.copy(player.position).addScaledVector(up, 1.4 * HS).multiplyScalar(1 - zt);  // 멀어질수록 지구 중심을 바라봄
+    const pe = THREE.MathUtils.lerp(pitch, Math.max(pitch, 0.9), zt);
+    desired.set(Math.sin(yaw) * Math.cos(pe), Math.sin(pe), Math.cos(yaw) * Math.cos(pe))
+      .multiplyScalar(camDist).applyQuaternion(frame).add(camTarget);  // 방향틀 기준이라 지구 어디서든 캐릭터 뒤
+    if (desired.length() < groundR + 0.6 * HS) desired.setLength(groundR + 0.6 * HS);  // 지면 속으로 안 들어가게 함
+    const k = flyIn > 0 ? 2.3 : 12;  // 시작 직후엔 천천히
+    flyIn -= dt;
+    camPos.lerp(desired, damp(k, dt));
+    lookPos.lerp(camTarget, damp(k, dt));
+    camUp.lerp(up, damp(k, dt)).normalize();
+    camera.up.copy(camUp);
+    camera.position.copy(camPos);
+    camera.lookAt(lookPos);
+  } else {
+    const t = titleCamera();
+    camPos.copy(t.pos); lookPos.copy(t.look);
+    if (TS?.on) { if (TWALK) titleWalkStep(dt); else { player.position.copy(t.char); earthSpin += (TS.spin || 0) * dt; } planet.visible = true; applySpin(); }  // 타이틀: 캐릭터 자리 잡기 + 지구 자전
+    camera.up.set(0, 1, 0);
+    camera.position.copy(camPos);
+    camera.lookAt(lookPos);
+  }
+
+  if (ending) tickEnding(dt); else endingWatch();
+  if (grab?.phase === 'hold' && heldMesh && detail.classList.contains('on') && CONFIG.card?.line !== false) {  // 카드 → 운석 연결선
+    camera.updateMatrixWorld(); heldMesh.updateWorldMatrix(true, false); _lp.setFromMatrixPosition(heldMesh.matrixWorld).project(camera);
+    if (_lp.z < 1) { const r = detail.getBoundingClientRect(), x0 = r.right, y0 = r.top + 38, sx = (_lp.x * 0.5 + 0.5) * innerWidth, sy = (-_lp.y * 0.5 + 0.5) * innerHeight;
+      mlPath.setAttribute('d', `M${x0} ${y0} H${x0 + 36} L${sx} ${sy}`); mlDot.setAttribute('cx', sx); mlDot.setAttribute('cy', sy); mline.style.display = 'block'; } else mline.style.display = 'none';
+  }
+  if (yearBg) {
+    yearBg.group.position.copy(camera.position);
+    if (TS?.on && state !== 'play') yearBg.group.quaternion.setFromEuler(_eu.set(THREE.MathUtils.degToRad(TS.bgTilt ?? 70), 0, 0)); else yearBg.group.quaternion.copy(frame);  // 타이틀: 고리가 지구를 둘러싸게 기울임
+    for (const b of yearBg.bands) b.tex.offset.x += b.dir * b.k * CONFIG.yearBg.speed * dt;
+  }
+
+  // 해와 하늘빛이 캐릭터 머리 위 하늘을 따라다니게 함
+  sun.position.copy(player.position).add(_a.copy(SUN_OFFSET).applyQuaternion(frame));
+  sun.target.position.copy(player.position);
+  hemi.position.copy(up);
+  shadowLight.position.copy(player.position).add(_a.copy(SHADOW_OFFSET).multiplyScalar(1).applyQuaternion(frame));
+  shadowLight.target.position.copy(player.position);
+
+  updateStars(dt);
+  updateHud(dt);
+  updateLabels();
+  if (miniStar && detail.style.display !== 'none') miniStar.render(performance.now() / 1000, dt);  // 카드가 떠 있을 때만 작은 운석을 돌림
+  if (CD.render && CD.el.style.display !== 'none') CD.render(dt);
+  if (bagEl._r && bagEl.style.display !== 'none') bagEl._r(dt);
+  if (archiveEl?._spin && archiveEl.classList.contains('on')) archiveEl._spin.render(performance.now() / 1000, dt);
+  renderer.render(scene, camera);
+  requestAnimationFrame(tick);
+}
+if (TS?.on) {  // 타이틀 배경: 영상 대신 연도 숫자 배경 + 자전하는 지구
+  planet.visible = true;
+  if (CONFIG.yearBg?.on) setYearBg(); else scene.background = new THREE.Color('#ffffff');
+}
+const mycursor = document.getElementById('mycursor');
+addEventListener('pointermove', e => {
+  mycursor.style.transform = `translate(${e.clientX - 8}px, ${e.clientY - 4}px)`;
+});
+tick();
+</script>
+</body>
+</html>
