@@ -141,7 +141,7 @@ const CONFIG = {
   spawn: { lat: 37.5, lon: 127 },  // 시작 위치 (대략 서울)
   camDist: 7, camMin: 3, camMax: 80,  // 카메라 거리
   mouseSens: 0.0025,
-  earthColors: { ocean: 0X2B00F7, land: 0X00F5BA, ice: 0XE4F8FF },  // 지구 색 (바다 / 육지 / 얼음)
+  earthColors: { ocean: 0X2B00F7, land: 0X72F5BB, ice: 0XE4F8FF },  // 지구 색 (바다 / 육지 / 얼음)
   hud: { top: 32,  // 맨 위 YEAR·COUNTRY·FALLEN 글씨의 위쪽 여백(px)
          width: 760,  // 글씨 줄 전체 가로 폭(px)
          cols: [1, 2.2, 1],  // 세 칸의 폭 비율
@@ -150,7 +150,7 @@ const CONFIG = {
   tail: { on: true, length: 1, width: 1,  // 꼬리
           label: { on: true,  // 꼬리에 운석 종류 글씨
                    size: 1,  // 글씨 크기 배율
-                   color: '#2C2C2C',  // 꼬리 글씨 색
+                   color: '#FFFFFF',  // 꼬리 글씨 색
                    file: './Helvetica-Light.ttf',  // 꼬리 글씨 전용 폰트 파일
                    range: 70,  // 카메라에서 이 거리 안에 있는 운석만 글씨 보임
                    texts: { stone: 'Stone', iron: 'Iron', stonyiron: 'Stony-iron', special: 'Achondrite' } },  // 종류별 글씨
@@ -164,13 +164,13 @@ const CONFIG = {
             special:   { n: 6, dots: 12, size: 1.0, colors: ['#E1FC43', '#BFEEA0'] } },  // 특별: 연두·노랑
           },
   yearBg: { on: true,  // 연도 숫자 배경
-            bg: '#FFFFFF',  // 배경색
-            color: '#EDF3FF',  // 배경 숫자 색 (배경보다 살짝 밝은 파랑)
+            bg: '#4F86F7',  // 배경색
+            color: '#6C9BF8',  // 배경 숫자 색 (배경보다 살짝 밝은 파랑)
             font: 'Helvetica', weight: 500,  // 숫자 글씨체: 구글 폰트 이름 그대로
             fontFile: null,
             rows: 13, perRow: 12,  // 줄 개수 / 한 줄(한 바퀴)에 들어가는 숫자 개수
             fill: 0.75,  // 숫자 크기
-            uiColor: '#1B1B1B',  // 위쪽 글씨(연도·정보 카드) 색
+            uiColor: '#FFFFFF',  // 위쪽 글씨(연도·정보 카드) 색
             speed: 0.012 },  // 흐르는 속도
   doubleClickMs: 350,  // 이 시간(밀리초) 안에 두 번 누르면 더블클릭
   sound: { on: true,  // 소리 전체 켜기/끄기 (게임 중 M 키로도 음소거)
@@ -217,15 +217,15 @@ const CONFIG = {
             bagUrl: './money.glb',  // 주머니 모델
             burst1: '#FF1600', burst2: '#F2358F', burstStroke: '#292929',  // 결산 숫자 뒤 별: 바깥 빨강 / 가운데 핑크 / 테두리
             titleFill: ['#FFD43B', '#FFB52A', '#F57F17'], titleEdge: '#5AE4FF',  // 결산 제목 글씨: 위→아래 색 / 바깥 하늘색 테두리
-            btnCollection: '#8C8C8C', btnAgain: '#FF1600', btnAgainIdle: '#FF9A90',  // 결산 버튼 글씨 색
+            btnCollection: '#DCE8FF', btnAgain: '#FF1600', btnAgainIdle: '#FF9A90',  // 결산 버튼 글씨 색
             speedLines: '#FF0000',  // 날아갈 때 집중선 색
             maxOrbit: 14,  // 캐릭터 둘레를 도는 운석 최대 개수
             timing: { arrive: 2.4, beam: 3.6, shrink: 1.0, leave: 2.4, fade: 0.9 },  // 장면별 길이(초)
     turn: { ms: 1100, lift: .22, peel: .09, settle: 380 },  // 도감 책장 넘기는 설정
-    ufo: { url: './UFO.glb', width: 9, glassAlpha: .3, beamColors: ['#FF8FC3', '#8FCBFF', '#C9F58C', '#FFEB8F'], size: 1, friendSkin: '#FF4A4D', friendH: 3.4, friendTop: 2.9 } },  // UFO 모델, 크기, 광선 색, 안에 탄 외계인
+    ufo: { url: './UFO.glb', width: 9, glassAlpha: .3, beamColors: ['#FF8FC3', '#8FCBFF', '#C9F58C', '#FFEB8F'], size: 1 } },  // UFO 모델, 크기, 광선 색
   card: { left: 36, top: 190, width: 430,  // 정보 카드 위치 / 가로 폭
-          bg: '#ffffff',  // 카드 배경색
-          opacity: 0.4,  // 카드 배경 불투명도
+          bg: '#2B03F5',  // 카드 배경색
+          opacity: 0.5,  // 카드 배경 불투명도
           blur: 5,  // 카드 뒤 흐림 정도
           previewH: 130,  // 카드 위쪽 운석 3D 미리보기 높이(px)
           ring: { on: true, size: 1, count: 3, speed: 1, color: null },  // 운석을 들었을 때 밑에 번지는 링
@@ -260,11 +260,12 @@ const CONFIG = {
                          width: 60,  // 로고 가로 폭
                          fill: ['#FFD400', '#FFF8C4', '#FF9E00', '#FF4800'],  // 글씨 그라데이션 색
                          ink: '#0A0A14', edge: '#00F5FF',  // ink = 검정 테두리 색 / edge = 맨 바깥 청록 테두리 색
+                         puffy: { outline: '#FFFFFF', ink: '#0A0A14', fill: ['#F0301A', '#F2461B', '#FF9A25', '#FFE23A'], dot: '#FFFFFF' },  // 글씨 색: 위→아래 그라데이션 (이 줄을 지우면 예전 스타일)
                          burst: '#FF0004',  // 별 모양 폭탄 색
                          burstStroke: 4.5,  // 별 스티커 검정 테두리 두께 (작을수록 얇게)
                          bursts: [  // 폭탄 스티커들 (폭탄 하나에 운석 하나)
                            { rock: 1, size: 0.82, rot: 0,  at: 'L', dx: 10,  dy: 6,  spin: 16,  spin2: -7, color: '#F2358F', core: '#FFE23D', line: '#0A0A14', coreLine: '#0A0A14' },  // rock 운석 종류 0~3
-                           { rock: 0, size: 1.3,  rot: 12, at: 'R', dx: 84,  dy: 14, spin: -11, spin2: 5,  color: '#E4542A', core: '#E7FF54', line: '#0A0A14', coreLine: '#0A0A14' } ],
+                           { rock: 0, size: 1.3,  rot: 12, at: 'R', dx: 84,  dy: 14, spin: -11, spin2: 5,  color: '#F2358F', core: '#FFE23D', line: '#0A0A14', coreLine: '#0A0A14' } ],
                          burstDesign: { spikes: 13,  // 폭탄 모양: 뾰족이 개수
                                         outer: 104, dip: 62,  // 바깥 뾰족 끝 반지름
                                         coreOuter: 78, coreDip: 50,  // 안쪽 노란 별의 반지름 (끝 / 움푹)
@@ -278,7 +279,7 @@ const CONFIG = {
                                         pulse: 1.14,  // 폭탄이 쿵쿵 커졌다 작아지는 배율
                                         pulseTurn: 6 },  // 폭탄이 쿵 할 때 살짝 돌아가는 각도
                          start: { on: true, text: 'PRESS START', fill: ['#FFFFFF', '#FF9EE6', '#FF14A8'], ink: false, style: 'sticker', red: '#F23C25' },  // PRESS START 버튼을 코드로 그림
-                         smallColor: '#ACACAC',  // 작은 글씨 색
+                         smallColor: '#E3EDFD',  // 작은 글씨 색
                          small: 'Meteorite Landings\n860 — 2013' },  // 오른쪽 위 작은 회색 글씨 ('' 면 없음)
              },
 
@@ -1551,14 +1552,33 @@ function applySpin() {  // 지구와 지구 위 운석(별·꼬리)을 같은 �
                       { s: [1, 1.04], dy: [0, -6], r: [-4, 3], f: F * 1.3 }];
         let n = 0, maxX = 0, y = 0, x2 = 0, rowInfo = [];
         const gSkew = el('g', { transform: 'skewX(-9)' }); svg.appendChild(gSkew);
+        const PU = AR.puffy;  // 빵빵한 글씨 스타일 (센닌 느낌): 레이어를 겹쳐서 글씨 전체가 한 덩어리로 보임
+        const PL = PU ? [0, 1, 2, 3].map(() => gSkew.appendChild(el('g'))) : null;
+        if (PU) { const pg = el('linearGradient', { id: 'pgr', x1: 0, y1: 0, x2: 0, y2: 1 }); PU.fill.forEach((c, k) => pg.appendChild(el('stop', { offset: (k / (PU.fill.length - 1)).toFixed(2), 'stop-color': c }))); defs.appendChild(pg); }
         AR.lines.forEach((txt, ri) => {
           const R = rows[ri] || rows[1], f = R.f, base = y + f * 0.86; let x = ri ? x2 : 0, first = x;
           [...txt].forEach((ch, k) => {
             const sc = R.s[k % R.s.length] ?? 1, w = cx.measureText(ch).width * f / 100 * sc, g = el('g', { class: 'al', style: `--i:${n++}` });
             const inner = el('g', { transform: `translate(${x.toFixed(1)} ${(base + (R.dy[k % R.dy.length] || 0)).toFixed(1)}) rotate(${R.r[k % R.r.length] || 0} ${(w / 2).toFixed(1)} ${(-f * .3).toFixed(1)}) scale(${sc})` });
             const T = (at) => { const e = el('text', Object.assign({ 'font-family': fam, 'font-weight': 700, 'font-size': f, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }, at)); e.textContent = ch; return e; };
-            inner.append(T({ fill: AR.edge, stroke: AR.edge, 'stroke-width': f * .21 }), T({ fill: AR.ink, stroke: AR.ink, 'stroke-width': f * .115 }), T({ fill: 'url(#arg)', stroke: 'url(#arg)', 'stroke-width': f * .035 }));
-            g.appendChild(inner); gSkew.appendChild(g); x += w - f * 0.045;
+            if (!PU) inner.append(T({ fill: AR.edge, stroke: AR.edge, 'stroke-width': f * .21 }), T({ fill: AR.ink, stroke: AR.ink, 'stroke-width': f * .115 }), T({ fill: 'url(#arg)', stroke: 'url(#arg)', 'stroke-width': f * .035 }));
+            if (PU) {
+              const tr = inner.getAttribute('transform'), idx = n - 1;
+              const spec = [{ fill: PU.outline, stroke: PU.outline, 'stroke-width': f * .3 }, { fill: PU.ink, stroke: PU.ink, 'stroke-width': f * .235 }, { fill: 'url(#pgr)', stroke: 'url(#pgr)', 'stroke-width': f * .07 }];
+              const dots = () => {  // 광택 점: 글자 모양을 읽어서 왼쪽 위 빛 방향으로, 획 안쪽 윗부분에 놓음
+                const gd = el('g'), rx = f * .05, ry = f * .042, sS = .3, pad = f * .2, oy = f, W = Math.ceil((w / sc + 2 * pad) * sS), H = Math.ceil(f * 1.3 * sS);
+                const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g2 = cv.getContext('2d', { willReadFrequently: true });
+                g2.scale(sS, sS); g2.font = `700 ${f}px ${fam}`; g2.fillText(ch, pad, oy);
+                const d = g2.getImageData(0, 0, W, H).data, A = (px, py) => px >= 0 && py >= 0 && px < W && py < H && d[(py * W + px) * 4 + 3] > 128;
+                const r = Math.max(2, Math.round(rx * sS * 1.2)), q = Math.max(1, Math.round(r * .7));
+                const ok = (px, py) => A(px, py) && [[r, 0], [-r, 0], [0, r], [0, -r], [q, q], [-q, -q], [q, -q], [-q, q]].every(([a, b]) => A(px + a, py + b));
+                const pick = (score, far) => { let best = null, bs = 1e9; for (let py = 0; py < H; py++) for (let px = 0; px < W; px++) { if (!ok(px, py)) continue; if (far && Math.hypot(px - far[0], py - far[1]) < r * 4.5) continue; const v = score(px, py); if (v < bs) { bs = v; best = [px, py]; } } return best; };
+                const p1 = pick((px, py) => py + px * .55), p2 = p1 && pick((px, py) => py - px * .25, p1);
+                [[p1, 1], [p2, .75]].forEach(([p, z]) => { if (!p) return; const cx2 = (p[0] / sS - pad).toFixed(1), cy2 = (p[1] / sS - oy).toFixed(1); gd.appendChild(el('ellipse', { cx: cx2, cy: cy2, rx: rx * z, ry: ry * z, fill: PU.dot, transform: `rotate(-25 ${cx2} ${cy2})` })); });
+                return gd; };
+              PL.forEach((q, l) => { const gg = el('g', { class: 'al', style: `--i:${idx}` }), ii = el('g', { transform: tr }); ii.appendChild(l < 3 ? T(spec[l]) : dots()); gg.appendChild(ii); q.appendChild(gg); });
+            } else { g.appendChild(inner); gSkew.appendChild(g); }
+            x += w - f * 0.045;
           });
           rowInfo.push({ x0: first, x1: x, base, f }); maxX = Math.max(maxX, x); y = base + f * 0.04;
           if (ri === 0) x2 = x * 0.44;
@@ -1735,7 +1755,7 @@ function burstSVG(c1, c2, stroke = '#000') {
   #endcard .cn{position:relative;width:min(30vh,280px);height:min(30vh,280px);margin-top:1vh;display:flex;align-items:center;justify-content:center;animation:apop .8s cubic-bezier(.2,1.6,.4,1) .35s both}
   #endcard .cn svg.bg{position:absolute;inset:0;width:100%;height:100%}
   #endcard .cn b{position:relative;font:700 min(9.6vh,92px)/1 ${UIFONT};color:#fff;letter-spacing:-.02em;-webkit-text-stroke:min(1.5vh,13px) #000;paint-order:stroke fill;margin-top:.4vh}
-  #endcard .lb{font:400 min(2.3vh,19px)/1 ${UIFONT};letter-spacing:.01em;color:#000;margin-top:1.4vh;animation:apop .6s ease .6s both}
+  #endcard .lb{font:400 min(2.3vh,19px)/1 ${UIFONT};letter-spacing:.01em;color:#fff;margin-top:1.4vh;animation:apop .6s ease .6s both}
   #endcard .rw{display:flex;gap:.5vw;flex-wrap:wrap;justify-content:center;max-width:78vw;min-height:7vh;margin-top:3.2vh}
   #endcard .rw img{width:min(5.6vh,3.6vw,58px);height:min(5.6vh,3.6vw,58px);object-fit:contain;animation:rock .7s cubic-bezier(.2,1.8,.4,1) both}
   @keyframes rock{from{opacity:0;transform:translateY(-40px) scale(.2) rotate(-90deg)}to{opacity:1;transform:none}}
@@ -1743,7 +1763,7 @@ function burstSVG(c1, c2, stroke = '#000') {
   #endcard .pa{background:none;border:0;padding:0;cursor:pointer;pointer-events:auto;font:italic 700 min(5.4vh,3.9vw,56px)/1 ${UIFONT};letter-spacing:-.025em;-webkit-text-stroke:.025em currentColor;white-space:nowrap;animation:apop .7s cubic-bezier(.2,1.6,.4,1) 1.2s both;transition:transform .2s,filter .2s}
   #endcard .pa.ca{color:var(--bc,#8C8C8C)}#endcard .pa.ag{color:var(--bi,#FF9A90)}
   #endcard .pa{transition:scale .22s cubic-bezier(.2,1.8,.4,1),rotate .22s cubic-bezier(.2,1.8,.4,1),color .15s,filter .15s}
-  #endcard .pa:hover{scale:1.12;rotate:-3deg}#endcard .pa.ca:hover{color:#1B1B1B}#endcard .pa.ag:hover{color:var(--ba,#FF1600)}#endcard .pa:active{scale:.96}
+  #endcard .pa:hover{scale:1.12;rotate:-3deg}#endcard .pa.ca:hover{color:#FFFFFF}#endcard .pa.ag:hover{color:var(--ba,#FF1600)}#endcard .pa:active{scale:.96}
   #endcard .spin{transform-origin:0 0;animation:bsp 12s linear infinite}#endcard .cn:hover .spin{animation-duration:2.4s}
   @keyframes bsp{to{transform:rotate(360deg)}}
   #endcard .cn b{transition:scale .2s cubic-bezier(.2,1.8,.4,1)}#endcard .cn:hover b{scale:1.14}
@@ -1833,7 +1853,7 @@ function pocketStar() {
   return true;
 }
 // ── UFO 엔딩 (3D) ───────────────────────────────────
-const E3 = {}, _hsl = {};
+const E3 = {};
 function buildEnding3D() {
   const U = EC.ufo || {}, root = E3.root = new THREE.Group(); root.visible = false; scene.add(root);
   const mat = (c, o = {}) => new THREE.MeshBasicMaterial(Object.assign({ color: c, toneMapped: false }, o));
@@ -1853,28 +1873,9 @@ function buildEnding3D() {
     m.traverse(o => { if (!o.isMesh || !Array.isArray(o.material)) return; const P = o.geometry.attributes.position, I = o.geometry.index;
       o.geometry.groups.forEach(gr => { if (!o.material[gr.materialIndex]?.userData?.isGlass) return; for (let q = gr.start; q < gr.start + gr.count; q++) gb.expandByPoint(gv.fromBufferAttribute(P, I ? I.getX(q) : q).applyMatrix4(o.matrixWorld)); }); });
     const hb = new THREE.Box3().setFromObject(holder, true);
-    tilt.add(holder); glb = { bottom: hb.min.y, glassTop: gb.isEmpty() ? hb.max.y : gb.max.y, glassBase: gb.isEmpty() ? hb.max.y - 1 : gb.min.y };
+    tilt.add(holder); E3.glbInfo = glb = { bottom: hb.min.y, glassTop: gb.isEmpty() ? hb.max.y : gb.max.y, glassBase: gb.isEmpty() ? hb.max.y - 1 : gb.min.y };
     E3.bt = glb.bottom + .35;  // 광선이 시작하는 높이 (접시 바닥)
   } else { E3.bt = -.9; console.warn('UFO.glb 를 못 불러왔어요'); }
-  E3.friend = null;  // 돔 속에 같은 행성 친구
-  if (FRIEND.src) {
-    const sk = new THREE.Color(U.friendSkin || '#FF4A4D'), skH = {}; sk.getHSL(skH, THREE.SRGBColorSpace);  // 피부색: 원래 캐릭터의 민트색 피부만 이 색으로 바꿈
-    const f = SkeletonUtils.clone(FRIEND.src), fg = new THREE.Group(), cache = new Map();
-    const shift = m => { if (cache.has(m)) return cache.get(m); const n = m.clone();
-      if (n.map && n.map.image) { try { const im = n.map.image, w = im.width, h = im.height, cv = document.createElement('canvas'); cv.width = w; cv.height = h; const g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0); const d = g.getImageData(0, 0, w, h), a = d.data, c = new THREE.Color();
-          for (let k = 0; k < a.length; k += 4) { c.setRGB(a[k] / 255, a[k + 1] / 255, a[k + 2] / 255, THREE.SRGBColorSpace); c.getHSL(_hsl, THREE.SRGBColorSpace);
-            if (_hsl.h < .33 || _hsl.h > .56 || _hsl.s < .12) continue;  // 민트(청록) 계열 픽셀만 = 피부 (머리·옷·눈은 건너뜀)
-            c.setHSL(skH.h, Math.min(1, _hsl.s * (skH.s / .5)), Math.min(.97, _hsl.l + (skH.l - .58) * (1 - _hsl.l)), THREE.SRGBColorSpace); const q = c.getRGB({}, THREE.SRGBColorSpace); a[k] = q.r * 255; a[k + 1] = q.g * 255; a[k + 2] = q.b * 255; }
-          g.putImageData(d, 0, 0); const t = new THREE.CanvasTexture(cv); t.colorSpace = n.map.colorSpace; t.flipY = n.map.flipY; t.wrapS = n.map.wrapS; t.wrapT = n.map.wrapT; n.map = t; } catch (e) { /* 텍스처를 못 읽으면 원래 색 그대로 */ } }
-      if (n.color) { n.color.getHSL(_hsl, THREE.SRGBColorSpace); if (_hsl.h >= .33 && _hsl.h <= .56 && _hsl.s >= .12) n.color.setHSL(skH.h, Math.min(1, _hsl.s * (skH.s / .5)), _hsl.l, THREE.SRGBColorSpace); }  // 재질 색(귀 안쪽 등)이 민트면 같이 바꿔
-      cache.set(m, n); return n; };
-    f.traverse(o => { if (o.isMesh) { o.material = Array.isArray(o.material) ? o.material.map(shift) : shift(o.material); o.frustumCulled = false; } });
-    fg.add(f); fg.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(fg, true), sz = bb.getSize(new THREE.Vector3()), ct = bb.getCenter(new THREE.Vector3());
-    const FH = glb ? (U.glbFriendH ?? (glb.glassTop - glb.glassBase) * 1.6) : (U.friendH ?? 3.4), FT = glb ? glb.glassTop - .08 : (U.friendTop ?? 3.4);  // 내 모델일 땐 친구 키를 유리 돔 높이에 맞춰
-    f.scale.multiplyScalar(FH / (sz.y || 1)); fg.updateMatrixWorld(true); const b2 = new THREE.Box3().setFromObject(fg, true), c2 = b2.getCenter(new THREE.Vector3()); f.position.set(-c2.x, -b2.min.y, -c2.z);
-    fg.position.y = FT - FH; tilt.add(fg); E3.friend = fg;
-    if (FRIEND.clip) { E3.fmix = new THREE.AnimationMixer(f); E3.fmix.clipAction(FRIEND.clip).play(); }
-  }
   ufo.scale.setScalar(U.size ?? 1);
   // 납치 광선 + 올라가는 링들
   const BH = 11, BC = (U.beamColors || ['#FF8FC3', '#8FCBFF', '#C9F58C', '#FFEB8F']).map(c => new THREE.Color(c));  // 광선: 세로 줄무늬가 위로 흘러가는 글리치 데이터 스트림
@@ -1948,7 +1949,6 @@ function tickEnding(dt) {
   if (t > tC) { uy += leave * 130 * u; ux += E.side.x * leave * 40 * u + E.fwd.x * leave * 60 * u; uz += E.side.z * leave * 40 * u + E.fwd.z * leave * 60 * u; squash = 1 + Math.sin(sm(tC, tC + .5, t) * Math.PI) * .22; }
   E3.ufo.position.set(ux, uy, uz); E3.ufo.scale.setScalar((EC.ufo?.size ?? 1) * u); E3.ufo.scale.y *= squash;
   E3.tilt.rotation.set(Math.sin(t * 2.1) * .07 + (1 - arr) * .35, t * 1.3, Math.cos(t * 1.7) * .07 - (t > tC + .45 ? leave * .5 : 0));
-  if (E3.fmix) E3.fmix.update(dt); if (E3.friend) E3.friend.rotation.y = -E3.tilt.rotation.y + Math.atan2(E.fwd.x, E.fwd.z) + CONFIG.facingOffset;
   // 광선
   const bOn = sm(tA - .2, tA + .5, t) * (1 - sm(tC - .2, tC + .35, t));
   E3.beam.material.uniforms.uA.value = bOn; E3.beam.material.uniforms.uT.value = t; E3.beam.visible = bOn > .01;
