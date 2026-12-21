@@ -249,7 +249,7 @@ const CONFIG = {
                 bgTilt: 70,  // 숫자 배경 기울기(도)
                 earthScreenH: 1.6, earthY: 1.5,  // 지구 크기 / 지구 중심 세로 위치
                 walk: { on: true, height: 0.33, angle: -16, face: 55 },  // 캐릭터가 지구 맨 위를 걸어가는 시작 화면 (지구가 발밑에서 굴러)
-                deco: { on: true, confetti: 16 } },  // 시작 화면 장식: 떠다니는 알록달록 도형 개수 (0 이면 끔)
+                deco: { on: false, confetti: 16 } },  // 시작 화면 장식: 떠다니는 알록달록 도형 개수 (0 이면 끔)
   titleText: { on: true,  // 시작 화면 제목을 크고 굵은 Helvetica 글씨로
                text: 'Meteorite ET',
                size: 10.2,  // 글씨 크기
@@ -263,15 +263,17 @@ const CONFIG = {
                          burst: '#FF0004',  // 별 모양 폭탄 색
                          burstStroke: 4.5,  // 별 스티커 검정 테두리 두께 (작을수록 얇게)
                          bursts: [  // 폭탄 스티커들 (폭탄 하나에 운석 하나)
-                           { rock: 1, size: 0.82, rot: 0,  at: 'L', dx: 10,  dy: 6,  spin: 16,  spin2: -7, color: '#FF0004', core: '#E9FF79', line: '#404040', coreLine: '#FF8800' },  // rock 운석 종류 0~3
-                           { rock: 0, size: 1.3,  rot: 12, at: 'R', dx: 84,  dy: 14, spin: -11, spin2: 5,  color: '#00F9B6', core: '#FFFFFF', line: '#404040', coreLine: '#FF00DD' } ],
+                           { rock: 1, size: 0.82, rot: 0,  at: 'L', dx: 10,  dy: 6,  spin: 16,  spin2: -7, color: '#F2358F', core: '#FFE23D', line: '#0A0A14', coreLine: '#0A0A14' },  // rock 운석 종류 0~3
+                           { rock: 0, size: 1.3,  rot: 12, at: 'R', dx: 84,  dy: 14, spin: -11, spin2: 5,  color: '#E4542A', core: '#E7FF54', line: '#0A0A14', coreLine: '#0A0A14' } ],
                          burstDesign: { spikes: 13,  // 폭탄 모양: 뾰족이 개수
                                         outer: 104, dip: 62,  // 바깥 뾰족 끝 반지름
                                         coreOuter: 78, coreDip: 50,  // 안쪽 노란 별의 반지름 (끝 / 움푹)
                                         coreColor: '#E0FE00',  // 안쪽 별 색
-                                        coreStroke: 4.5,  // 안쪽 별 검정 테두리 두께
+                                        coreStroke: 0,  // 안쪽 별 검정 테두리 두께 (0 이면 없음)
                                         twist1: 0, twist2: .12,  // 바깥/안쪽 별을 서로 엇갈리게 돌리는 정도(라디안)
-                                        rock: 88,  // 폭탄 안 운석 그림 크기
+                                        disc: 43,  // 운석 뒤 하얀 원 반지름 (0 이면 없음)
+                                        rock: 76,  // 폭탄 안 운석 그림 크기
+                                        outStroke: 15,  // 바깥 별 검정 테두리 두께 (폭탄 크기와 상관없이 같은 비율)
                                         rockSwing: 18,  // 운석이 좌우로 흔들리는 각도 (클수록 세게)
                                         pulse: 1.14,  // 폭탄이 쿵쿵 커졌다 작아지는 배율
                                         pulseTurn: 6 },  // 폭탄이 쿵 할 때 살짝 돌아가는 각도
@@ -1570,10 +1572,11 @@ function applySpin() {  // 지구와 지구 위 운석(별·꼬리)을 같은 �
         t.style.setProperty('--rk', (BD.rockSwing ?? 18) + 'deg'); t.style.setProperty('--ps', BD.pulse ?? 1.14); t.style.setProperty('--pr', (BD.pulseTurn ?? 6) + 'deg');  // 폭탄·운석 움직임 세기
         // 폭탄 스티커 하나에 운석 하나
         (AR.bursts || []).forEach((B, i) => {
-          const sc = B.size || 1, [ax, ay] = anchor[B.at] || anchor.L, sp = v => `animation-duration:${Math.abs(v || 12)}s;animation-direction:${(v || 1) < 0 ? 'reverse' : 'normal'}`, bw = (AR.burstStroke ?? 7) / sc;
+          const sc = B.size || 1, [ax, ay] = anchor[B.at] || anchor.L, sp = v => `animation-duration:${Math.abs(v || 12)}s;animation-direction:${(v || 1) < 0 ? 'reverse' : 'normal'}`, bw = BD.outStroke ?? (AR.burstStroke ?? 7) / sc;
           sticker(el('g', { transform: `translate(${(ax + (B.dx || 0)).toFixed(0)} ${(ay + (B.dy || 0)).toFixed(0)}) rotate(${B.rot || 0}) scale(${sc})` }, [
-            el('g', { class: 'bsp', style: sp(B.spin) }, [el('polygon', { points: spike(BD.outer ?? 104, BD.dip ?? 62, BD.spikes ?? 13, BD.twist1 ?? 0), fill: B.color || AR.burst, stroke: B.line || AR.ink, 'stroke-width': bw, 'stroke-linejoin': 'round' })]),
+            el('g', { class: 'bsp', style: sp(B.spin) }, [el('polygon', { points: spike(BD.outer ?? 104, BD.dip ?? 62, BD.spikes ?? 13, BD.twist1 ?? 0), fill: B.color || AR.burst, stroke: B.line || AR.ink, 'stroke-width': bw, 'stroke-linejoin': 'round', 'paint-order': 'stroke' })]),
             el('g', { class: 'bsp', style: sp(B.spin2 ?? -(B.spin || 12) * 0.55) }, [el('polygon', { points: spike(BD.coreOuter ?? 78, BD.coreDip ?? 50, BD.spikes ?? 13, BD.twist2 ?? .12), fill: B.core || BD.coreColor || '#FFF000', stroke: B.coreLine || B.line || AR.ink, 'stroke-width': (BD.coreStroke ?? AR.burstStroke ?? 7) / sc, 'stroke-linejoin': 'round' })]),
+            ...(BD.disc ? [el('circle', { r: BD.disc, fill: '#FFFFFF' })] : []),
             el('g', { class: 'brk', style: `animation-delay:${-i * .37}s` }, [el('image', { class: 'tma', 'data-k': B.rock ?? 0, 'data-v': 3 + i * 4, x: -(BD.rock ?? 76) / 2, y: -(BD.rock ?? 76) / 2, width: BD.rock ?? 76, height: BD.rock ?? 76, style: 'image-rendering:pixelated' })]) ]));
         });
         if (AR.small) AR.small.split('\n').forEach((l, k) => { const q = el('text', { x: r1.x1 + 46, y: 40 + k * 34, 'font-size': 28, fill: AR.smallColor || '#ACACAC', 'font-family': "'HelveticaLight','Helvetica Neue',Helvetica,sans-serif", 'font-weight': 300 }); q.textContent = l; svg.appendChild(q); });
