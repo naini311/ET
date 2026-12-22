@@ -220,9 +220,10 @@ const CONFIG = {
             btnCollection: '#DCE8FF', btnAgain: '#FF1600', btnAgainIdle: '#FF9A90',  // 결산 버튼 글씨 색
             speedLines: '#FF0000',  // 날아갈 때 집중선 색
             maxOrbit: 14,  // 캐릭터 둘레를 도는 운석 최대 개수
-            timing: { arrive: 2.4, beam: 3.6, shrink: 1.0, leave: 2.4, fade: 0.9 },  // 장면별 길이(초)
+            timing: { arrive: 2.4, beam: 3.6, shrink: 1.0, leave: 2.4, fade: 0.9 },
+            leaveFx: { dip: 1, swerve: 1, spin: 1, shake: 1, fov: 16, chase: .85 },  // UFO 떠나는 장면 연출 세기 (0 = 끔, 1 = 기본, 클수록 더 과격) / fov: 발사 때 화면이 확 벌어지는 정도(도) / chase: 카메라가 UFO 쫓아가는 정도(0~1)  // 장면별 길이(초)
     turn: { ms: 1100, lift: .22, peel: .09, settle: 380 },  // 도감 책장 넘기는 설정
-    ufo: { url: './UFO.glb', width: 9, glassAlpha: .3, beamColors: ['#FF8FC3', '#8FCBFF', '#C9F58C', '#FFEB8F'], size: 1 } },  // UFO 모델, 크기, 광선 색
+    ufo: { url: './red-ufo_et.glb', width: 9, glassAlpha: .3, beamColors: ['#FF8FC3', '#8FCBFF', '#C9F58C', '#FFEB8F'], size: 1 } },  // UFO 모델, 크기, 광선 색
   card: { left: 36, top: 190, width: 430,  // 정보 카드 위치 / 가로 폭
           bg: '#2B03F5',  // 카드 배경색
           opacity: 0.5,  // 카드 배경 불투명도
@@ -1945,10 +1946,13 @@ function tickEnding(dt) {
   const arr = ez.out(sm(0, tA, t));
   const wob = Math.sin(t * 3.2) * .35 * u * sm(tA * .6, tA, t);
   ux = far.x * (1 - arr) + wob; uz = far.z * (1 - arr); uy = hov + (far.y - hov) * (1 - arr) + Math.sin(t * 2.4) * .25 * u * arr;
-  let leave = sm(tC + .45, tD, t); leave = leave * leave * leave;
-  if (t > tC) { uy += leave * 130 * u; ux += E.side.x * leave * 40 * u + E.fwd.x * leave * 60 * u; uz += E.side.z * leave * 40 * u + E.fwd.z * leave * 60 * u; squash = 1 + Math.sin(sm(tC, tC + .5, t) * Math.PI) * .22; }
+  const LX = EC.leaveFx || {}, lr = sm(tC + .45, tD, t); let leave = lr * lr * lr;
+  if (t > tC) { uy += leave * 130 * u; ux += E.side.x * leave * 40 * u + E.fwd.x * leave * 60 * u; uz += E.side.z * leave * 40 * u + E.fwd.z * leave * 60 * u; squash = 1 + Math.sin(sm(tC, tC + .5, t) * Math.PI) * .22;
+    uy -= Math.sin(sm(tC + .05, tC + .45, t) * Math.PI) * 1.1 * u * (LX.dip ?? 1);  // 발사 직전 살짝 웅크렸다가
+    const sw1 = Math.sin(lr * Math.PI * 2.4) * lr; ux += E.side.x * sw1 * 7 * u * (LX.swerve ?? 1); uz += E.side.z * sw1 * 7 * u * (LX.swerve ?? 1); }  // 지그재그로 치고 올라감
   E3.ufo.position.set(ux, uy, uz); E3.ufo.scale.setScalar((EC.ufo?.size ?? 1) * u); E3.ufo.scale.y *= squash;
-  E3.tilt.rotation.set(Math.sin(t * 2.1) * .07 + (1 - arr) * .35, t * 1.3, Math.cos(t * 1.7) * .07 - (t > tC + .45 ? leave * .5 : 0));
+  E3.tilt.rotation.set(Math.sin(t * 2.1) * .07 + (1 - arr) * .35, t * 1.3, Math.cos(t * 1.7) * .07 - (t > tC + .45 ? leave * .5 + Math.cos(lr * Math.PI * 2.4) * lr * .45 * (LX.swerve ?? 1) : 0));
+  E3.tilt.rotation.y += lr * lr * 14 * (LX.spin ?? 1);  // 날아가면서 팽그르르 회전
   // 광선
   const bOn = sm(tA - .2, tA + .5, t) * (1 - sm(tC - .2, tC + .35, t));
   E3.beam.material.uniforms.uA.value = bOn; E3.beam.material.uniforms.uT.value = t; E3.beam.visible = bOn > .01;
@@ -1979,9 +1983,14 @@ function tickEnding(dt) {
     const z = d.z * (1 - .35 * ph); d.s.scale.set(z, z, 1); d.s.material.opacity = .95 * bOn * Math.min(1, ph * 7) * (1 - sm(.82, 1, ph)); });
   // 카메라: 캐릭터 앞쪽에서 위를 올려다보며 UFO 를 쫓아가
   const camL = _ec.copy(E.fwd).multiplyScalar((17 + 4 * sm(tC, tD, t)) * u).addScaledVector(E.side, 4 * u); camL.y = (4.5 + 11 * sm(tA, tB, t) + 6 * sm(tC, tD, t)) * u;
-  const lookY = (5 + 6 * sm(tA, tB, t)) * u + (uy - 9.5 * u) * .55 * sm(tC, tD, t) * 1.0;
+  const lookY = (5 + 6 * sm(tA, tB, t)) * u + (uy - 9.5 * u) * (LX.chase ?? .85) * sm(tC, tD, t);
   const camW = R.localToWorld(camL.clone()), lookW = R.localToWorld(_el.set(0, lookY, 0));
-  const cb = sm(0, 1.1, t); camera.position.lerpVectors(E.camStart, camW, ez.io(cb)); lookPos.lerpVectors(E.lookStart, lookW, ez.io(cb)); camera.up.copy(up); camera.lookAt(lookPos);
+  const cb = sm(0, 1.1, t); camera.position.lerpVectors(E.camStart, camW, ez.io(cb)); lookPos.lerpVectors(E.lookStart, lookW, ez.io(cb)); camera.up.copy(up);
+  const shk = t > tC + .45 && t < tD + .2 ? Math.exp(-(t - tC - .45) * 1.1) * .4 * u * (LX.shake ?? 1) : 0;  // 발사 순간 화면 흔들림 (점점 잦아듦)
+  if (shk > .001) camera.position.add(_ev2.set(Math.sin(t * 61), Math.sin(t * 53 + 1), Math.sin(t * 47 + 2)).multiplyScalar(shk));
+  camera.lookAt(lookPos);
+  E.fov0 ??= camera.fov; const fv = E.fov0 + (LX.fov ?? 16) * sm(tC + .4, tC + .8, t) * (1 - sm(tC + 1, tD, t));  // 발사 때 화면이 확 벌어졌다가 돌아옴
+  if (Math.abs(fv - camera.fov) > .01) { camera.fov = fv; camera.updateProjectionMatrix(); }
   // 스티커·효과·소리
   const sw = R.localToWorld(_ev2.set(0, pY + 6 * u, 0));
   E.st1.classList.toggle('on', t > tA * .7 && t < tA + 1.2); if (t > tA * .7 && t < tA + 1.2) placeSticker(E.st1, sw, 20, -10);
